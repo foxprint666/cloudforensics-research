@@ -1,0 +1,43 @@
+"""Architecture 03 shared contracts, models, and JSON schemas."""
+
+from architecture_03.shared.models.events import (
+    CAEPStreamEvent,
+    CAEPStreamEventType,
+    DelegationCreateRequest,
+    DelegationRecord,
+    DelegationStatus,
+    EnforcementDecision,
+    EnforcementMode,
+    FilterDeltaEntry,
+    FilterFrameType,
+    GatewayDeltaSync,
+    IntrospectRequest,
+    IntrospectResponse,
+    ResourceAccessLogEntry,
+    RevocationReason,
+    RevokeBranchRequest,
+    RevokeBranchResponse,
+    ToolCallRequest,
+    ToolCallResponse,
+)
+
+__all__ = [
+    "CAEPStreamEvent",
+    "CAEPStreamEventType",
+    "DelegationCreateRequest",
+    "DelegationRecord",
+    "DelegationStatus",
+    "EnforcementDecision",
+    "EnforcementMode",
+    "FilterDeltaEntry",
+    "FilterFrameType",
+    "GatewayDeltaSync",
+    "IntrospectRequest",
+    "IntrospectResponse",
+    "ResourceAccessLogEntry",
+    "RevocationReason",
+    "RevokeBranchRequest",
+    "RevokeBranchResponse",
+    "ToolCallRequest",
+    "ToolCallResponse",
+]

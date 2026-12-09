@@ -1,0 +1,56 @@
+# Section 4: Hardware, Resource & Cost Analysis (All 5 Architectures)
+
+> **Scope & Grounding:** Synthesizes the local workstation constraints in [`developer_environment_inventory.md`](file:///c:/Users/ASHLEY%20ALLEN/Downloads/cloud%20forensics/research-project/05_feasibility/developer_environment_inventory.md) against the five Stage 5 feasibility audits ([`architecture_01_feasibility.md`](file:///c:/Users/ASHLEY%20ALLEN/Downloads/cloud%20forensics/research-project/05_feasibility/architecture_01_feasibility.md) through [`architecture_05_feasibility.md`](file:///c:/Users/ASHLEY%20ALLEN/Downloads/cloud%20forensics/research-project/05_feasibility/architecture_05_feasibility.md)). All estimates and assumptions are explicitly labeled. Official cloud pricing reflects pages accessed `2026-12-07`.
+
+---
+
+## 4.1 Local Developer Workstation Baseline (Actual Observed Constraints)
+
+| Resource | Observed Specification | Hard Constraint / Operational Impact |
+| :--- | :--- | :--- |
+| **CPU** | 13th Gen Intel Core i7-13700HX (16 physical cores / 24 logical processors, 2100 MHz base) | **Sufficient** across all 5 architectures for local containers, Python/DuckDB analytics, and single-stream orchestration. |
+| **System RAM** | **15.71 GiB installed** (`3.07 GiB` free at inspection; ~`12.64 GiB` used by Windows 11 + active apps) | **Primary Bottleneck.** Simultaneous execution of heavy container stacks (e.g., `DFIR-IRIS`, `Timesketch + OpenSearch`, `Langfuse`, or `16–32 GB` containers) will trigger WSL2 OOM kills or severe swap thrashing unless host apps are closed, `.wslconfig` memory caps are enforced, and stacks are **staged via Docker Compose profiles**. |
+| **GPU / VRAM** | NVIDIA GeForce RTX 5050 Laptop GPU (**8,151 MiB / ~8 GB VRAM**, `7,910 MiB` free, driver `610.74`, Blackwell `sm_120`) + Intel UHD Graphics | **Hard Ceiling for Arch 05.** Supports **3B BF16** (~6 GB) or **7B–8B 4-bit quantized** (`Q4_K_M`/`AWQ`, ~4.5–5.5 GB) single-stream inference. Cannot load 14B FP16 or 70B models. Irrelevant to Arch 01–04. |
+| **Disk Storage** | **277.48 GB free** on `C:` (951.65 GB total) | **Adequate** for source code, Python/Docker images, and synthetic corpora (up to ~50 GB), provided periodic `docker system prune` is performed and 70B model weights (~140 GB) are not downloaded. |
+| **OS & Virtualization** | Windows 11 Home (`10.0.26200`), PowerShell `Restricted` policy, WSL2 `2.6.3.0` (Kernel `6.6.87.2-1`), `docker-desktop` WSL2 **Stopped**, no Ubuntu distro | **Friction.** Docker Desktop must be started; PowerShell `.ps1` shims (e.g., `npm.ps1`) are blocked unless run via `.cmd`/WSL2; `vLLM` and `criu` require Linux/WSL2 (Ubuntu or custom node/container). |
+| **Runtimes & CLIs** | Installed: Python `3.14.3`, `uv 0.10.11`, Node `v24.13.0`, `git 2.54.0`, `kubectl v1.36.1`, Docker `29.7.2` / Compose `v5.4.0`. **Missing:** `go`, `jdk`/`mvn`, `kind`, `k3d`, `helm`, `tofu`/`terraform`, `opa`, `duckdb` CLI, `sqlite3` CLI, `aws`/`az`/`gcloud`. | **Python 3.14 Wheel Risk:** All Python stacks should pin **Python 3.12** via `uv python install 3.12` (aligning with `TDR-10`) or run inside `python:3.12-slim` Docker containers. Missing Go/JDK/OPA binaries must run inside multi-stage Docker builds or containers. |
+
+---
+
+## 4.2 Cross-Architecture Hardware & Execution Envelope
+
+> **Assumptions:** *Minimum Local* assumes the developer closes heavy browser/IDE tabs to reclaim RAM from the `3.07 GiB` inspection baseline and applies `.wslconfig` memory caps. *Recommended Local* assumes frictionless concurrent execution without profile staging.
+
+| Architecture | Minimum Local Hardware (Current Machine) | Recommended Local Hardware | Local Execution Mode & RAM Cap (`WSL2`) | GPU / VRAM Need | Disk Footprint (Est.) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Arch 01: Ephemeral Cloud & Container Triage** | 8+ logical cores, **15.71 GiB RAM**, 40+ GB free disk | 8–16 cores, **32 GiB RAM**, 80+ GB NVMe | **Staggered Profiles:** Stop `kind` + `Falco` before launching Triage Sandbox (`Volatility 3` + `Velociraptor`). `.wslconfig` `memory=10GB`. **Capped at `1–4 GB` test pods** (`16–32 GB` `OQ-01.1` infeasible locally). | None | ~15–40 GB (node images, MinIO `.tar` checkpoints, `.lime` fixtures) |
+| **Arch 02: Edge-Pruned OCSF Lakehouse & Causality Stitcher** | 8+ logical cores, **15.71 GiB RAM**, 50+ GB free disk | 8 vCPU, **32 GiB RAM**, 200 GB NVMe | **Staged 2-Profile Compose:** Profile A `ingest-stitch` (`~3.75 GB`: `tenzir-node` 2G, `iceberg-rest` 0.25G, `minio` 0.5G, `stitcher-api` 1G) paused before Profile B `workbench` (`~4.85 GB`: `opensearch` 3G cap/`-Xmx1536m`, `timesketch` 1.5G, `postgres`/`redis`). `.wslconfig` `memory=10GB`, `vm.max_map_count=262144`. | None | ~10–40 GB (Zstd Parquet corpora + OpenSearch indices) |
+| **Arch 03: Federated Token-Lineage & Cascading Revocation** | 4+ logical cores, **15.71 GiB RAM**, 6–8 GB free disk | 8 logical cores, **32 GiB RAM**, 20 GB SSD | **Single Tuned Compose Stack (`~3.5–4.5 GiB`):** `keycloak:26.2` (`mem_limit: 1280m`, `-Xms512m -Xmx896m`) + `postgres:16-alpine` (~256–384 MB) + Python `3.12-slim` Broker/Gateway/Sim/Mock MCP. `.wslconfig` `memory=5GB`, `swap=2GB`. | None | ~6–8 GB (images, Postgres, DuckDB/SQLite logs) |
+| **Arch 04: Sovereign Evidence Custody & Dual-Track Sidecar** | 4+ cores, **15.71 GiB RAM**, 20+ GB free disk | 8+ cores, **32 GiB RAM**, 50 GB SSD | **Staged 2-Profile Compose:** Profile A Custody & LTV Core (`~3.0–3.5 GB`: `OPA`, `Presidio` `en_core_web_sm`, `MinIO` 1.5G cap, `immudb` 1G cap, local TSA) paused before Profile B `DFIR-IRIS` (`~2.5–3.5 GB`, 6 containers). `.wslconfig` `memory=8GB`, `swap=4GB`. | None | ~10–20 GB (`immudb`, `DFIR-IRIS` images, MinIO vault, OTRF slices) |
+| **Arch 05: AI Execution Flight Recorder** | 8+ logical cores, **15.71 GiB RAM**, **8 GB VRAM** (RTX 5050), 30–50 GB free disk | 32 GiB RAM, **16–24 GB VRAM** (RTX 4090 / 5080) | **Downsized Native + Container Hybrid:** Native Windows `Ollama` (`OLLAMA_NUM_PARALLEL=1`) or `llama.cpp` (`-np 1 --seed 42`) with **3B BF16 / 7B–8B `Q4_K_M`**; `Qdrant` Docker (`mem_limit: 2G`); local NVMe escrow (replacing `MinIO`); `Jaeger`/JSONL (replacing `Langfuse`). | **8 GB VRAM mandatory** locally (`sm_120` CUDA); 24 GB cloud GPU for `vLLM` validation | ~30–50 GB (3B–8B quantized weights, Qdrant snapshots, synthetic shards) |
+
+---
+
+## 4.3 External Services, Official Cloud Costs & Free Local Alternatives
+
+> **Budget Constraint:** The single-developer baseline budget is **$0 local**. Cloud costs below are documented from official provider pricing pages (`Accessed 2026-12-07`) to quantify (a) optional cloud validation runs and (b) production/commercial baseline comparisons.
+
+| Arch | External / Cloud Services Evaluated | Official Cloud / Commercial Cost (Estimate & Unit Basis) | Free Local Alternative (`$0/mo`) | Optional Cloud Validation Cost (If Used) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Arch 01** | AWS EKS + EC2 (`c6i.4xlarge` 32 GiB / `r6i.2xlarge` 64 GiB) + S3 Standard Object Lock + KMS CMK + EBS Direct APIs | EKS `$0.10/hr` (`$73/mo`); `c6i.4xlarge` `~$0.680/hr` (`$496.40/mo`); `r6i.2xlarge` `~$0.504/hr` (`$367.92/mo`); S3 `$0.023/GB-mo` + `$0.005/1k PUT`; KMS `$1.00/mo`; EBS Direct `$0.0006/1k req` + `$0.05/GB-mo`. **Idle 24/7: `~$575+/mo`.** | `kind`/`k3d` + `MinIO` (Object Lock) + `OpenTofu` + `Falco` + `Falco Talon` + `checkpointctl` + `Volatility 3` + `dwarf2json` + `Velociraptor` | **`~$13–$18` total** for 2 ephemeral 4-hr OpenTofu EKS benchmark runs (`16–32 GB` `OQ-01.1`) |
+| **Arch 02** | AWS `r6i.xlarge` + S3 Standard-IA (180-day CSRB, 100 GB/day example) vs. Microsoft Sentinel | Arch 02 Cloud VM: `r6i.xlarge` (`~$0.252/hr` = `~$183.96/mo` 24/7) + S3-IA (`$0.0125/GB-mo`, `~$112/mo` at ~9 TB) = **`~$296/mo`**. Sentinel Hot SIEM: `$4.30/GB` PAYG (**`$12,900/mo`**) or `~$2.96/GB` Commitment (**`~$8,880/mo`**). | `tenzir-node` + `tabulario/iceberg-rest` + `MinIO` + `PyIceberg`/`DuckDB`/`NetworkX` + `opa` + `Timesketch`/`OpenSearch` | **`$0` needed** — all `OQ-02.1/02.2/02.3` experiments run 100% locally |
+| **Arch 03** | AWS EC2 `t3.large` (8 GiB, `us-east-1`) + 30 GB gp3 EBS + AWS STS CloudTrail logs | `t3.large` `$0.0832/hr` (`~$60.74/mo` 24/7) + EBS `~$2.40/mo` (`t3.medium` 4 GiB at `$0.0416/hr` is too small for Keycloak + Postgres). | `Keycloak 26.2+` + `PostgreSQL 16` + `FastAPI` (`python:3.12-slim`) + `SQLite` WAL + `DuckDB` + `mcp` Python SDK + static OCSF/CloudTrail fixtures | **`$0` needed** locally (or `~$10–$15` for 120–180 hrs on `t3.large` if offloading WSL2) |
+| **Arch 04** | AWS KMS (`ECDSA_SHA_384`), S3 Object Lock, eIDAS QTSP TSA (DigiCert/QuoVadis/GlobalSign), EC2 `t3.large`/`t3.xlarge` | KMS `$1.00/mo` CMK + API fees; S3 Object Lock `$0.00` surcharge + storage/requests; QTSP TSA: custom enterprise quotes (`~€400–€600+/yr` certs; hundreds $/€ per mo managed API); `t3.large` `$0.0832/hr`. | `OPA` + `Presidio` (`en_core_web_sm`) + `MinIO` (`--with-lock`) + `immudb` + local Tink/ECDSA P-384 + `sigstore/timestamp-authority` (or `openssl ts`) + `pyhanko` + `DFIR-IRIS` | **`$0` needed** — all cryptographic/LTV/RBAC experiments run 100% locally |
+| **Arch 05** | 24 GB VRAM Cloud GPU for `vLLM` (`VLLM_BATCH_INVARIANT=1`) validation + `Langfuse` | AWS `g6.xlarge` L4 (`~$0.805/hr`), `g5.xlarge` A10G (`~$1.006/hr`), RunPod RTX 4090 (`~$0.34–$0.89/hr`), RunPod L4 (`~$0.44–$0.49/hr`), GCP Cloud Run L4 (`~$0.67/hr` GPU + vCPU/RAM). | Native Windows `Ollama` (`OLLAMA_NUM_PARALLEL=1`) / `llama.cpp` (`-np 1`) + `Qdrant` Docker (`2G`) + local NVMe escrow + `Jaeger`/JSONL + `safetensors`/`model-signing`/`fickling` | **`~$7–$20` total** for a 20-hr cloud `vLLM` (`VLLM_BATCH_INVARIANT=1`) verification run (`$0` for local-only MVRD) |
+
+---
+
+## 4.4 Setup Complexity & Ongoing Maintenance Burden
+
+| Architecture | Setup Complexity | Maintenance Burden | Primary Solo-Developer Friction Drivers |
+| :--- | :--- | :--- | :--- |
+| **Arch 01** | **High** | **High** | Must verify/compile WSL2 kernel (`CONFIG_CHECKPOINT_RESTORE`, `CONFIG_DEBUG_INFO_BTF`) across Windows updates; build custom `kindest/node` image with `criu`; install missing `kind`, `helm`, `tofu`; manage staggered acquisition vs. triage RAM profiles. |
+| **Arch 02** | **Medium** | **Low** | One-time `.wslconfig` + `vm.max_map_count=262144` tuning, `uv` Python 3.12 venv, `opa` binary/container, and 2-profile Compose setup. Low ongoing maintenance (periodic `docker system prune`, TQL connector tweaks). |
+| **Arch 03** | **Low–Medium** | **Low** | One-time `.wslconfig` + JVM `-Xmx896m` tuning, multi-stage Maven Docker build for the ~150 LOC Keycloak Event SPI JAR, and scripted `kcadm.sh` realm/client provisioning. Single-profile Compose runs cleanly after host apps are closed. |
+| **Arch 04** | **Medium** | **Moderate** | Staged 2-profile Compose (`Custody Core` vs. 6-container `DFIR-IRIS`); `uv` Python 3.12 for `spaCy`/`Presidio`/`pyhanko`. Selecting `immudb` over `Rekor v2` and local Tink over `SoftHSM2` eliminates the two worst operational blockers. |
+| **Arch 05** | **Medium–High** | **Medium–High** | Enabling Docker Desktop / Ubuntu WSL2 for `fickling`/`vLLM`; managing Python 3.12 `uv` venv vs. 3.14.3; RTX 5050 Blackwell (`sm_120`) CUDA wheel compatibility (`cu128` if using PyTorch/`vLLM`); authoring custom `CAR`/`RAGOrigin` replay glue. |

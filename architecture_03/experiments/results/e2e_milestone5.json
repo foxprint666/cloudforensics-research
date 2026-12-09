@@ -1,0 +1,97 @@
+{
+  "scenario": "e2e_milestone5",
+  "passed": true,
+  "broker_health": {
+    "status": "ok",
+    "service": "revocation-broker",
+    "postgres": null
+  },
+  "gateway_health": {
+    "status": "ok",
+    "service": "mcp-gateway",
+    "enforcement_mode": "broker_sse"
+  },
+  "gateway_status_after_sync": {
+    "enforcement_mode": "broker_sse",
+    "head_seq": 3,
+    "last_sync_ns": 1796657707796143015,
+    "t2_received_ns": 1796657707796116800,
+    "t3_updated_ns": 1796657707796143015,
+    "stale": false,
+    "revoked_count": 6,
+    "sse_connected": true
+  },
+  "revocation": {
+    "event_id": "4a4e9d4f-43ab-4f9d-a8ad-479aa5c46e93",
+    "seq": 3,
+    "root_delegation_id": "2b22633e-e155-42a0-9e2e-1641b8fd6e6b",
+    "target_delegation_id": "58425a3a-4828-42cf-ac0e-335740cf9677",
+    "revoked_delegation_ids": [
+      "58425a3a-4828-42cf-ac0e-335740cf9677",
+      "7371e61c-7a5d-455a-ae92-71a7498439fa"
+    ],
+    "revoked_jtis": [
+      "onrtte:c218755f-245e-4be1-968c-6fd47af895d8",
+      "ntrtte:b30bba4c-185b-4b16-be00-71b45eb39d78"
+    ],
+    "preserved_sibling_count": 3,
+    "t0_committed_ns": 1796657707793378620,
+    "t1_generated_ns": 1796657707793403240,
+    "idempotent_replay": false
+  },
+  "pre_calls": {
+    "alice": {
+      "http_status": 200,
+      "decision": "ALLOW"
+    },
+    "agent-a": {
+      "http_status": 200,
+      "decision": "ALLOW"
+    },
+    "agent-b": {
+      "http_status": 200,
+      "decision": "ALLOW"
+    },
+    "agent-c": {
+      "http_status": 200,
+      "decision": "ALLOW"
+    },
+    "agent-d": {
+      "http_status": 200,
+      "decision": "ALLOW"
+    }
+  },
+  "post_calls": {
+    "agent-b": {
+      "http_status": 401,
+      "decision": "DENY_REVOKED",
+      "t4_enforced_ns": 1796657707800506861
+    },
+    "agent-c": {
+      "http_status": 401,
+      "decision": "DENY_REVOKED",
+      "t4_enforced_ns": 1796657707802501442
+    },
+    "agent-d": {
+      "http_status": 200,
+      "decision": "ALLOW",
+      "t4_enforced_ns": 1796657707804088787
+    },
+    "alice": {
+      "http_status": 200,
+      "decision": "ALLOW",
+      "t4_enforced_ns": 1796657707809453993
+    }
+  },
+  "audit_log_count": 7,
+  "assertions": {
+    "pre_all_200": true,
+    "agent_b_post_rejected": true,
+    "agent_c_post_rejected": true,
+    "agent_d_post_200": true,
+    "human_post_200": true,
+    "audit_zero_post_b_c": true,
+    "audit_d_recorded": true,
+    "audit_human_recorded": true
+  }
+}

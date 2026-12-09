@@ -1,0 +1,152 @@
+trial_id,offset_ms,rev_seq,mint_error,revoke_error,post_c_status,post_d_status,unauthorized_accepted,legitimate_rejected,inconsistent_records,failed_revocations
+0,13.943,154,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+1,-46.145,155,,,401,200,False,False,False,False
+2,-9.146,156,,,401,200,False,False,False,False
+3,-22.812,157,,,401,200,False,False,False,False
+4,38.827,158,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+5,-14.815,159,,,401,200,False,False,False,False
+6,4.816,160,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+7,-43.312,161,,,401,200,False,False,False,False
+8,-0.246,162,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+9,-25.648,163,,,401,200,False,False,False,False
+10,47.835,164,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+11,11.714,165,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+12,41.364,166,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+13,-40.966,167,,,401,200,False,False,False,False
+14,46.592,168,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+15,-45.743,169,,,401,200,False,False,False,False
+16,8.076,170,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+17,-27.581,171,,,401,200,False,False,False,False
+18,-19.219,172,,,401,200,False,False,False,False
+19,-0.551,173,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+20,42.799,174,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+21,-5.486,175,,,401,200,False,False,False,False
+22,-2.384,176,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+23,-8.526,177,,,401,200,False,False,False,False
+24,-42.919,178,,,401,200,False,False,False,False
+25,-42.521,179,,,401,200,False,False,False,False
+26,24.167,180,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+27,18.424,181,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+28,40.977,182,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+29,-17.625,183,,,401,200,False,False,False,False
+30,-42.657,184,,,401,200,False,False,False,False
+31,-22.018,185,,,401,200,False,False,False,False
+32,35.973,186,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+33,-4.915,187,,,401,200,False,False,False,False
+34,-12.944,188,,,401,200,False,False,False,False
+35,29.912,189,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+36,31.448,190,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+37,-35.466,191,,,401,200,False,False,False,False
+38,-22.851,192,,,401,200,False,False,False,False
+39,0.594,193,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+40,-35.528,194,,,401,200,False,False,False,False
+41,-0.384,195,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+42,23.153,196,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+43,-30.041,197,,,401,200,False,False,False,False
+44,29.153,198,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+45,-35.405,199,,,401,200,False,False,False,False
+46,-10.251,200,,,401,200,False,False,False,False
+47,-41.891,201,,,401,200,False,False,False,False
+48,-29.633,202,,,401,200,False,False,False,False
+49,-41.648,203,,,401,200,False,False,False,False
+50,-7.896,204,,,401,200,False,False,False,False
+51,41.234,205,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+52,4.68,206,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+53,26.016,207,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+54,-12.941,208,,,401,200,False,False,False,False
+55,-30.546,209,,,401,200,False,False,False,False
+56,-14.36,210,,,401,200,False,False,False,False
+57,-9.602,211,,,401,200,False,False,False,False
+58,-35.433,212,,,401,200,False,False,False,False
+59,8.115,213,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+60,-35.183,214,,,401,200,False,False,False,False
+61,47.905,215,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+62,45.996,216,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+63,37.81,217,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+64,21.068,218,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+65,-25.352,219,,,401,200,False,False,False,False
+66,-36.948,220,,,401,200,False,False,False,False
+67,-22.042,221,,,401,200,False,False,False,False
+68,43.426,222,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+69,32.717,223,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+70,-1.875,224,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+71,-46.944,225,,,401,200,False,False,False,False
+72,-25.906,226,,,401,200,False,False,False,False
+73,39.59,227,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+74,32.136,228,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+75,-25.99,229,,,401,200,False,False,False,False
+76,21.098,230,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+77,42.631,231,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+78,1.494,232,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+79,-41.27,233,,,401,200,False,False,False,False
+80,1.002,234,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+81,-44.764,235,,,401,200,False,False,False,False
+82,46.078,236,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+83,40.006,237,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+84,7.258,238,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+85,-45.542,239,,,401,200,False,False,False,False
+86,44.003,240,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+87,8.61,241,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+88,1.978,242,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+89,-18.456,243,,,401,200,False,False,False,False
+90,-8.757,244,,,401,200,False,False,False,False
+91,-0.617,245,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+92,-1.588,246,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+93,16.954,247,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+94,7.572,248,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+95,-42.763,249,,,401,200,False,False,False,False
+96,-30.656,250,,,401,200,False,False,False,False
+97,-49.849,251,,,401,200,False,False,False,False
+98,27.159,252,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False
+99,1.732,253,"Client error '409 Conflict' for url 'http://revocation-broker:8001/api/v1/delegations'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409",,,200,False,False,False,False

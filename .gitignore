@@ -1,0 +1,38 @@
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.crt
+
+# Python & uv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Node.js
+node_modules/
+npm-debug.log*
+
+# Data, Logs & Local Artifacts
+data/
+logs/
+*.log
+*.sqlite
+*.sqlite3
+*.duckdb
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

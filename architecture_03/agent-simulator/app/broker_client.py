@@ -1,0 +1,66 @@
+"""Async client for the Architecture 03 Revocation Broker (:8001)."""
+
+from __future__ import annotations
+
+from typing import Any
+from uuid import UUID
+
+import httpx
+
+from architecture_03.shared.models.events import (
+    DelegationCreateRequest,
+    DelegationRecord,
+    RevokeBranchRequest,
+    RevokeBranchResponse,
+)
+
+from .config import SimulatorConfig
+
+
+class BrokerClient:
+    """Communicates with revocation-broker without ever sending raw bearer tokens."""
+
+    def __init__(self, config: SimulatorConfig, http_client: httpx.AsyncClient) -> None:
+        self._base = config.broker_url
+        self._http = http_client
+
+    async def healthz(self) -> dict[str, Any]:
+        resp = await self._http.get(f"{self._base}/healthz")
+        resp.raise_for_status()
+        return resp.json()
+
+    async def register_delegation(self, req: DelegationCreateRequest) -> DelegationRecord:
+        resp = await self._http.post(
+            f"{self._base}/api/v1/delegations",
+            json=req.model_dump(mode="json"),
+        )
+        resp.raise_for_status()
+        return DelegationRecord.model_validate(resp.json())
+
+    async def get_delegation(self, delegation_id: UUID) -> DelegationRecord:
+        resp = await self._http.get(f"{self._base}/api/v1/delegations/{delegation_id}")
+        resp.raise_for_status()
+        return DelegationRecord.model_validate(resp.json())
+
+    async def get_descendants(self, delegation_id: UUID) -> list[DelegationRecord]:
+        resp = await self._http.get(
+            f"{self._base}/api/v1/delegations/{delegation_id}/descendants"
+        )
+        resp.raise_for_status()
+        return [DelegationRecord.model_validate(item) for item in resp.json()]
+
+    async def revoke_branch(self, req: RevokeBranchRequest) -> RevokeBranchResponse:
+        resp = await self._http.post(
+            f"{self._base}/api/v1/revocations/branch",
+            json=req.model_dump(mode="json"),
+        )
+        resp.raise_for_status()
+        return RevokeBranchResponse.model_validate(resp.json())
+
+    async def get_snapshot(self) -> dict[str, Any]:
+        """Fetch current broker snapshot (supports both /events/snapshot and /filter/snapshot)."""
+        resp = await self._http.get(f"{self._base}/api/v1/events/snapshot")
+        if resp.status_code == 404:
+            resp = await self._http.get(f"{self._base}/api/v1/filter/snapshot")
+        resp.raise_for_status()
+        return resp.json()
