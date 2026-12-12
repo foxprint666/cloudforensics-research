@@ -1,22 +1,20 @@
 # Project Status
 
 **Last Updated**: 2026-12-12
-**Current Phase**: **Stage 7.1 (Architecture 03 Hardening & Revalidation) Complete (`6/6` Suites Green)** — **Paused for User Review before Architecture 02 / Stage 8**.
+**Current Phase**: **Stage 8 (Experimental Analysis & Research Contribution Validation) Complete (`Verdict B. READY WITH ADDITIONAL EXPERIMENTS`)** — **Paused for User Decision on Verdict B Experiments (`E1`–`E4`) vs. Stage 9 / Arch 02**.
 
 ## Stage Progress
 | Stage | Name | Status | Notes |
 | :--- | :--- | :--- | :--- |
-| 00–07 | Charter through Arch 03 PoC | Complete | All Stage 0–7 deliverables verified (`14/14` criteria met). |
-| 07.1 | Arch 03 Hardening & Revalidation | Complete | All 6 Stage 7.1 suites (`exp_fail_closed_503`, `exp_broker_auth`, `exp_gateway_bypass`, `exp_network_resilience`, `exp_race_expanded`, `exp_rfc7662_rebenchmark`) re-run post-fix with `passed: true` and `error_rate_mean == 0.0` (`#207`). `stage7_1_executive_summary.md` complete. |
-| 07b / 08 | Arch 02 MVRD / Stage 8 Experiments | **Paused (Awaiting User Review)** | Tear down `arch03-lab` and proceed to Arch 02 MVRD / Stage 8 only after user review/sign-off. |
-| 09–12 | Framework, Outreach, Papers, Roadmap | Not Started | Pending Stage 8. |
+| 00–07.1 | Charter through Arch 03 Hardening & Revalidation | Complete | All Stage 0–7.1 deliverables verified (`6/6` Stage 7.1 suites green). |
+| 08 | Research Validation (`08_research_validation/`) | Complete | 11 core docs, `analysis_scripts/`, `figures/` (5 PNGs), `bibliography/` (23 sources), and 3 independent reviews (`#224`, `#225`, `#226`) complete (`TD-012`). |
+| 08b / 09 | Verdict B Experiments (`E1`–`E4`) vs. Stage 9 / Arch 02 | **Paused (Awaiting User Decision)** | User to decide whether to run Verdict B experiments (`E1`–`E4` for conference submission) or proceed to Arch 02 MVRD / Stage 9. |
+| 10–12 | Outreach, Papers, Final Roadmap | Not Started | Pending user decision / Stage 9. |
 
-## Stage 7.1 Revalidated Results & Readiness Verdict (`TD-011` / `stage7_1_executive_summary.md`)
-- **All 6 Revalidation Suites Green (`#207`)**:
-  - **Fail-Closed `503` (`exp_fail_closed_503.json`)**: `4/4` scenarios passed (including hard `docker network disconnect` Scenario D: `503` while stale, `0` resource hits, `401`/`200` on restore).
-  - **Broker Admin Auth (`exp_broker_auth.json`)**: `9/9` checks passed (`X-Broker-Admin-Key` constant-time validation).
-  - **Gateway Bypass (`exp_gateway_bypass.json`)**: `7/7` checks passed (legacy hardcoded fallback secret removed and rejected with `403`).
-  - **Network Resilience (`exp_network_resilience.json`)**: `0.0%` errors across `50/100/250/500 ms` latency and `1%/5%` loss via `AsyncFaultProxy`; `5.152 ms` SSE reconnect; restart recovery verified.
-  - **Expanded Race (`exp_race_expanded.json`)**: `6,400/6,400` trials passed across 12 cells (`0` post-sync leaks, `0` inconsistent records, `0` errors; 95% Clopper-Pearson upper bound `0.0468%`).
-  - **RFC 7662 vs. `sse_local` (`exp_rfc7662_rebenchmark_comparison.json`)**: `error_rate_mean == 0.0` for **both** modes across all 12 configs (`n = 5` reps). `sse_local` achieved **`9.09x–821.30x`** gateway-overhead p99 speedup, **`0.85x–2.86x`** client RTT p99 speedup, and **`1.48x–2.93x`** throughput speedup.
-- **Strategic Verdict**: `READY FOR RESEARCH PUBLICATION PREPARATION` and `READY FOR CONTROLLED INDUSTRY DEMONSTRATION` (isolated local lab); `NEEDS FURTHER HARDENING` (DPoP runtime enforcement, JWS-signed CAEP SETs, mTLS/SPIFFE) before multi-host/cloud deployment.
+## Stage 8 Key Outcomes (`TD-012` / `STAGE_8_FINAL_REPORT.md`)
+- **Mathematical & Reproducibility Audit**: `recalculate_all.py` verified `0` CSV mismatches and `0.0000` recalculation diff across `32,000` requests/mode (`Exp C`), retiring Stage 7's `352.12x` gateway-only headline in favor of **`1.48x–2.93x` throughput** (median `2.155x`), **`1.41x–5.51x` p50 RTT** (median `2.61x`), **`0.85x–2.86x` p99 RTT** (median `1.40x`), and **`9.09x–821.30x` gateway-local p99** speedup.
+- **Novelty Rating**: **`Moderate`** in **Architecture**, **Integration**, and **Evaluation** (`C1` subtree serialization, `C2` fail-closed `503` SSE gateway, `C3` multi-layer RFC 7662 characterization); **`Low` / `Not established`** for fundamental algorithms or production readiness (`C4`).
+- **Section 14 Final Decision Gate — Verdict `B. READY WITH ADDITIONAL EXPERIMENTS`**:
+  - **P0 (`E1`)**: Runtime RFC 9449 DPoP + JWS-signed SETs (`RFC 8417`) overhead vs. RFC 7662.
+  - **P1 (`E2`, `E3`)**: Kernel `tc netem` WAN fault testing (`E2`) and `N >= 2` multi-gateway consistency skew (`E3`).
+  - **P2 (`E4` + Review Additions)**: `MAX_STALENESS_MS` sensitivity sweep + full raw latency vectors (`E4`), cached RFC 7662 / bounded-TTL baseline, and deep/wide single-root `FOR UPDATE` contention check.
