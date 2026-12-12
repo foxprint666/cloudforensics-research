@@ -1,0 +1,49 @@
+{
+  "experiment": "wp_e_gateway_bypass",
+  "passed": true,
+  "checks": [
+    {
+      "check": "direct_missing_secret",
+      "http_status": 403,
+      "expected": 403,
+      "passed": true
+    },
+    {
+      "check": "direct_wrong_secret",
+      "http_status": 403,
+      "expected": 403,
+      "passed": true
+    },
+    {
+      "check": "cross_container_replayed_secret",
+      "http_status": 403,
+      "expected": 403,
+      "passed": true
+    },
+    {
+      "check": "legacy_hardcoded_secret_rejected",
+      "http_status": 403,
+      "expected": 403,
+      "passed": true
+    },
+    {
+      "check": "gateway_mediated_legit_call",
+      "http_status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "gateway_restart_recovery_and_bypass_block",
+      "http_status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "secret_rotation_mismatch_rejected",
+      "http_status": 403,
+      "expected": 403,
+      "passed": true
+    }
+  ],
+  "timestamp_ns": 1797056667526247700
+}

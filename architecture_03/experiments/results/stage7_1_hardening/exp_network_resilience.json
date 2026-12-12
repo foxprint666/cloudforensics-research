@@ -1,0 +1,139 @@
+{
+  "experiment": "wp_b_network_resilience",
+  "passed": true,
+  "latency_tests": [
+    {
+      "condition": "latency_50ms",
+      "variable": "latency_ms",
+      "value": 50,
+      "mechanism": "async_fault_proxy",
+      "requests": 30,
+      "errors": 0,
+      "error_rate": 0.0,
+      "rtt_stats_ms": {
+        "count": 30,
+        "min_ms": 120.3921,
+        "median_ms": 123.216,
+        "p95_ms": 125.9738,
+        "p99_ms": 184.6011,
+        "max_ms": 208.4728,
+        "mean_ms": 126.0518
+      }
+    },
+    {
+      "condition": "latency_100ms",
+      "variable": "latency_ms",
+      "value": 100,
+      "mechanism": "async_fault_proxy",
+      "requests": 30,
+      "errors": 0,
+      "error_rate": 0.0,
+      "rtt_stats_ms": {
+        "count": 30,
+        "min_ms": 211.5778,
+        "median_ms": 217.4634,
+        "p95_ms": 234.3435,
+        "p99_ms": 301.3348,
+        "max_ms": 328.5424,
+        "mean_ms": 224.0973
+      }
+    },
+    {
+      "condition": "latency_250ms",
+      "variable": "latency_ms",
+      "value": 250,
+      "mechanism": "async_fault_proxy",
+      "requests": 30,
+      "errors": 0,
+      "error_rate": 0.0,
+      "rtt_stats_ms": {
+        "count": 30,
+        "min_ms": 520.9868,
+        "median_ms": 526.7704,
+        "p95_ms": 533.0944,
+        "p99_ms": 707.6114,
+        "max_ms": 778.183,
+        "mean_ms": 535.0496
+      }
+    },
+    {
+      "condition": "latency_500ms",
+      "variable": "latency_ms",
+      "value": 500,
+      "mechanism": "async_fault_proxy",
+      "requests": 30,
+      "errors": 0,
+      "error_rate": 0.0,
+      "rtt_stats_ms": {
+        "count": 30,
+        "min_ms": 1015.4442,
+        "median_ms": 1024.3964,
+        "p95_ms": 1036.0894,
+        "p99_ms": 1393.3378,
+        "max_ms": 1538.4664,
+        "mean_ms": 1041.5415
+      }
+    }
+  ],
+  "packet_loss_tests": [
+    {
+      "condition": "packet_loss_1pct",
+      "variable": "loss_pct",
+      "value": 1,
+      "mechanism": "async_fault_proxy",
+      "requests": 30,
+      "errors": 0,
+      "error_rate": 0.0,
+      "rtt_stats_ms": {
+        "count": 30,
+        "min_ms": 7.2963,
+        "median_ms": 10.1303,
+        "p95_ms": 14.3825,
+        "p99_ms": 18.6603,
+        "max_ms": 20.282,
+        "mean_ms": 10.4174
+      }
+    },
+    {
+      "condition": "packet_loss_5pct",
+      "variable": "loss_pct",
+      "value": 5,
+      "mechanism": "async_fault_proxy",
+      "requests": 30,
+      "errors": 0,
+      "error_rate": 0.0,
+      "rtt_stats_ms": {
+        "count": 30,
+        "min_ms": 8.5762,
+        "median_ms": 12.1643,
+        "p95_ms": 17.0952,
+        "p99_ms": 18.2183,
+        "max_ms": 18.3683,
+        "mean_ms": 12.3627
+      }
+    }
+  ],
+  "sse_drop_reconnect": {
+    "sse_recovery_ms": 5.152,
+    "gateway_head_seq": 13467,
+    "target_seq": 13467,
+    "revoked_c_status": 401,
+    "passed": true
+  },
+  "duplicate_and_out_of_order": {
+    "duplicate_idempotent_replay": true,
+    "out_of_order_passed": true,
+    "out_of_order_detail": "http_409",
+    "passed": true
+  },
+  "service_restarts": {
+    "broker_restart_rc": 0,
+    "broker_healthy": true,
+    "gateway_restart_rc": 0,
+    "gateway_healthy": true,
+    "revoked_b_status": 401,
+    "healthy_d_status": 200,
+    "passed": true
+  },
+  "timestamp_ns": 1797056974838650900
+}

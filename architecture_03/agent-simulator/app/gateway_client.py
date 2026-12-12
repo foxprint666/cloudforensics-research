@@ -30,7 +30,14 @@ class GatewayClient:
     def __init__(self, config: SimulatorConfig, http_client: httpx.AsyncClient) -> None:
         self._gateway_url = config.gateway_url
         self._mock_url = config.mock_resource_url
+        self._audit_admin_key = config.mock_audit_admin_key
         self._http = http_client
+
+    def _audit_admin_headers(self) -> dict[str, str]:
+        """Return X-Audit-Admin-Key header dict when MOCK_AUDIT_ADMIN_KEY is configured."""
+        if self._audit_admin_key:
+            return {"X-Audit-Admin-Key": self._audit_admin_key}
+        return {}
 
     async def healthz(self) -> dict[str, Any]:
         resp = await self._http.get(f"{self._gateway_url}/healthz")
@@ -60,15 +67,13 @@ class GatewayClient:
         if delegation_id is not None:
             headers["X-Delegation-Id"] = str(delegation_id)
 
-        t_start_ns = time.time_ns()
-        mono_start = time.monotonic_ns()
+        t_start_ns = time.perf_counter_ns()
         resp = await self._http.post(
             f"{self._gateway_url}/mcp/tools/call",
             json=req_model.model_dump(mode="json"),
             headers=headers,
         )
-        mono_end = time.monotonic_ns()
-        t_end_ns = time.time_ns()
+        t_end_ns = time.perf_counter_ns()
 
         parsed: ToolCallResponse | None = None
         raw_error: str | None = None
@@ -81,7 +86,7 @@ class GatewayClient:
             http_status=resp.status_code,
             t_client_start_ns=t_start_ns,
             t_client_end_ns=t_end_ns,
-            client_rtt_ns=mono_end - mono_start,
+            client_rtt_ns=t_end_ns - t_start_ns,
             response=parsed,
             raw_error=raw_error,
         )
@@ -106,11 +111,17 @@ class GatewayClient:
         )
 
     async def get_audit_logs(self) -> list[dict[str, Any]]:
-        resp = await self._http.get(f"{self._mock_url}/api/v1/audit/logs")
+        resp = await self._http.get(
+            f"{self._mock_url}/api/v1/audit/logs",
+            headers=self._audit_admin_headers(),
+        )
         resp.raise_for_status()
         data = resp.json()
         return data if isinstance(data, list) else data.get("logs", [])
 
     async def clear_audit_logs(self) -> None:
-        resp = await self._http.delete(f"{self._mock_url}/api/v1/audit/logs")
+        resp = await self._http.delete(
+            f"{self._mock_url}/api/v1/audit/logs",
+            headers=self._audit_admin_headers(),
+        )
         resp.raise_for_status()

@@ -28,8 +28,14 @@ class SimulatorConfig:
     broker_url: str = field(
         default_factory=lambda: os.getenv("BROKER_URL", "http://revocation-broker:8001").rstrip("/")
     )
+    broker_admin_key: str = field(
+        default_factory=lambda: os.getenv("BROKER_ADMIN_KEY", "")
+    )
     mock_resource_url: str = field(
         default_factory=lambda: os.getenv("MOCK_RESOURCE_URL", "http://mock-mcp-server:8003").rstrip("/")
+    )
+    mock_audit_admin_key: str = field(
+        default_factory=lambda: os.getenv("MOCK_AUDIT_ADMIN_KEY", "")
     )
     results_dir: str = field(
         default_factory=lambda: os.getenv("EXPERIMENT_RESULTS_DIR", "/results")

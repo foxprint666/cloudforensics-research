@@ -209,3 +209,186 @@ def test_metrics_and_mode_comparison(tmp_path: Path) -> None:
 
     csv_out = write_csv(tmp_path / "sample.csv", [{"a": 1, "b": 2}])
     assert csv_out.exists()
+
+
+def test_broker_admin_key_header_sent_on_management_calls(monkeypatch) -> None:
+    seen_headers: list[tuple[str, str, str | None]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen_headers.append(
+            (request.method, request.url.path, request.headers.get("X-Broker-Admin-Key"))
+        )
+        if request.url.path == "/api/v1/delegations" and request.method == "POST":
+            payload = json.loads(request.content.decode("utf-8"))
+            return httpx.Response(
+                201,
+                json={
+                    **payload,
+                    "status": "ACTIVE",
+                    "revoked_at": None,
+                    "revocation_reason": None,
+                },
+            )
+        if request.url.path.startswith("/api/v1/delegations/") and request.method == "GET":
+            return httpx.Response(
+                200,
+                json={
+                    "delegation_id": str(uuid4()),
+                    "parent_delegation_id": None,
+                    "root_delegation_id": str(uuid4()),
+                    "child_identity": "agent-a",
+                    "subject": "alice",
+                    "issuer": "http://keycloak:8080/realms/arch03",
+                    "audience": "mcp-gateway",
+                    "token_jti": "jti-admin-1234",
+                    "token_fingerprint_sha256": "a" * 64,
+                    "scope": "openid",
+                    "act_chain": ["alice", "agent-a"],
+                    "issued_at": "2026-01-01T00:00:00Z",
+                    "expires_at": "2026-01-01T00:15:00Z",
+                    "status": "ACTIVE",
+                    "revoked_at": None,
+                    "revocation_reason": None,
+                    "correlation_id": "corr-admin",
+                },
+            )
+        if request.url.path == "/api/v1/revocations/branch" and request.method == "POST":
+            return httpx.Response(
+                200,
+                json={
+                    "event_id": str(uuid4()),
+                    "seq": 1,
+                    "root_delegation_id": str(uuid4()),
+                    "target_delegation_id": str(uuid4()),
+                    "revoked_delegation_ids": [],
+                    "revoked_jtis": [],
+                    "preserved_sibling_count": 0,
+                    "t0_committed_ns": 1,
+                    "t1_generated_ns": 2,
+                    "idempotent_replay": False,
+                },
+            )
+        return httpx.Response(404)
+
+    monkeypatch.setenv("BROKER_ADMIN_KEY", "test-secret-admin-key")
+    cfg = SimulatorConfig()
+    assert cfg.broker_admin_key == "test-secret-admin-key"
+
+    async def _run() -> None:
+        from app.broker_client import BrokerClient
+        from architecture_03.shared.models.events import (
+            DelegationCreateRequest,
+            RevokeBranchRequest,
+        )
+        from datetime import datetime, timedelta, timezone
+
+        now = datetime.now(timezone.utc)
+        did = uuid4()
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            bc = BrokerClient(cfg, client)
+            await bc.register_delegation(
+                DelegationCreateRequest(
+                    delegation_id=did,
+                    root_delegation_id=did,
+                    child_identity="agent-a",
+                    subject="alice",
+                    issuer="http://keycloak:8080/realms/arch03",
+                    audience="mcp-gateway",
+                    token_jti="jti-admin-1234",
+                    token_fingerprint_sha256="a" * 64,
+                    issued_at=now,
+                    expires_at=now + timedelta(minutes=15),
+                    correlation_id="corr-admin",
+                )
+            )
+            await bc.get_delegation(did)
+            await bc.revoke_branch(
+                RevokeBranchRequest(
+                    target_delegation_id=did,
+                    reason=RevocationReason.MANUAL_INCIDENT_RESPONSE,
+                    initiated_by="unit-test",
+                    correlation_id="corr-admin",
+                )
+            )
+
+    asyncio.run(_run())
+    assert len(seen_headers) == 3
+    assert all(hdr == "test-secret-admin-key" for _, _, hdr in seen_headers)
+
+
+def test_stage71_stats_and_rebenchmark_aggregation() -> None:
+    from architecture_03.experiments.workloads.stage7_1.common import mean_ci95
+    from architecture_03.experiments.workloads.stage7_1.exp_rfc7662_rebenchmark import (
+        aggregate_repetitions,
+        compute_mode_comparison,
+    )
+
+    ci = mean_ci95([10.0, 12.0, 14.0, 16.0, 18.0])
+    assert ci["n"] == 5
+    assert ci["mean"] == 14.0
+    assert ci["ci95_low"] < 14.0 < ci["ci95_high"]
+
+    sse_reps = [
+        {
+            "throughput_rps": 500.0,
+            "error_rate": 0.0,
+            "gateway_overhead_stats": {"median_ms": 0.5, "p95_ms": 0.9, "p99_ms": 1.0, "max_ms": 1.5},
+            "client_rtt_stats": {"median_ms": 2.0, "p95_ms": 3.0, "p99_ms": 4.0},
+        }
+        for _ in range(5)
+    ]
+    rfc_reps = [
+        {
+            "throughput_rps": 100.0,
+            "error_rate": 0.0,
+            "gateway_overhead_stats": {"median_ms": 5.0, "p95_ms": 9.0, "p99_ms": 10.0, "max_ms": 15.0},
+            "client_rtt_stats": {"median_ms": 8.0, "p95_ms": 12.0, "p99_ms": 16.0},
+        }
+        for _ in range(5)
+    ]
+    sse_agg = aggregate_repetitions(sse_reps)
+    rfc_agg = aggregate_repetitions(rfc_reps)
+    cmp_res = compute_mode_comparison(sse_agg, rfc_agg)
+    assert cmp_res["gw_p99_speedup_x"] == 10.0
+    assert cmp_res["throughput_speedup_x"] == 5.0
+
+
+def test_audit_admin_key_header_and_wait_for_gateway_stale(monkeypatch) -> None:
+    from app.gateway_client import GatewayClient
+    from architecture_03.experiments.workloads.stage7_1.common import wait_for_gateway_stale
+
+    seen_audit_headers: list[tuple[str, str | None]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/v1/audit/logs":
+            seen_audit_headers.append(
+                (request.method, request.headers.get("X-Audit-Admin-Key"))
+            )
+            if request.method == "GET":
+                return httpx.Response(200, json={"logs": []})
+            return httpx.Response(200, json={"cleared": 0})
+        if request.url.path == "/api/v1/gateway/status":
+            return httpx.Response(200, json={"stale": True, "cache_age_ms": 100.0})
+        return httpx.Response(404)
+
+    monkeypatch.setenv("MOCK_AUDIT_ADMIN_KEY", "audit-secret-key")
+    cfg = SimulatorConfig()
+    assert cfg.mock_audit_admin_key == "audit-secret-key"
+
+    async def _run() -> None:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            gw = GatewayClient(cfg, client)
+            assert await gw.get_audit_logs() == []
+            await gw.clear_audit_logs()
+
+            class _SimStub:
+                gateway = gw
+
+            status = await wait_for_gateway_stale(_SimStub(), min_staleness_ms=5000, timeout_s=1.0)  # type: ignore[arg-type]
+            assert status["stale"] is True
+
+    asyncio.run(_run())
+    assert seen_audit_headers == [
+        ("GET", "audit-secret-key"),
+        ("DELETE", "audit-secret-key"),
+    ]

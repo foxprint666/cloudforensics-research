@@ -134,3 +134,25 @@ async def test_revoke_validation_and_not_found(client: httpx.AsyncClient) -> Non
         },
     )
     assert r_missing.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_revoke_noop_returns_actual_head_seq_zero(client: httpx.AsyncClient) -> None:
+    d1 = make_delegation_payload(child_identity="leaf-worker")
+    assert (await client.post("/api/v1/delegations", json=d1)).status_code == 201
+
+    resp = await client.post(
+        "/api/v1/revocations/branch",
+        json={
+            "target_delegation_id": d1["delegation_id"],
+            "include_target": False,
+            "reason": "manual_incident_response",
+            "initiated_by": "analyst",
+            "correlation_id": "corr-noop-0",
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["seq"] == 0
+    assert body["revoked_delegation_ids"] == []
+    assert body["idempotent_replay"] is True

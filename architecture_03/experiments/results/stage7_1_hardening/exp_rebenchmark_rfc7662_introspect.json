@@ -1,0 +1,2748 @@
+{
+  "experiment": "wp_d_i_rfc7662_rebenchmark",
+  "mode": "rfc7662_introspect",
+  "repetitions": 5,
+  "warmup_excluded": 20,
+  "randomized_config_order": true,
+  "matrix": [
+    {
+      "mode": "rfc7662_introspect",
+      "requests": 500,
+      "concurrency": 25,
+      "repetitions": 5,
+      "throughput_rps_mean": 45.982,
+      "throughput_rps_ci95_hw": 9.1342,
+      "gw_p50_ms_mean": 281.3817,
+      "gw_p95_ms_mean": 691.5648,
+      "gw_p99_ms_mean": 1063.8938,
+      "gw_max_ms_mean": 1653.7529,
+      "rtt_p50_ms_mean": 498.4968,
+      "rtt_p99_ms_mean": 1408.7983,
+      "error_rate_mean": 0.0,
+      "aggregated": {
+        "repetitions": 5,
+        "throughput_rps_ci95": {
+          "n": 5,
+          "mean": 45.982,
+          "std": 7.3576,
+          "ci95_low": 36.8478,
+          "ci95_high": 55.1162,
+          "ci95_half_width": 9.1342
+        },
+        "gw_p50_ms_ci95": {
+          "n": 5,
+          "mean": 281.3817,
+          "std": 38.6777,
+          "ci95_low": 233.3648,
+          "ci95_high": 329.3987,
+          "ci95_half_width": 48.017
+        },
+        "gw_p95_ms_ci95": {
+          "n": 5,
+          "mean": 691.5648,
+          "std": 170.4659,
+          "ci95_low": 479.9374,
+          "ci95_high": 903.1922,
+          "ci95_half_width": 211.6274
+        },
+        "gw_p99_ms_ci95": {
+          "n": 5,
+          "mean": 1063.8938,
+          "std": 473.5846,
+          "ci95_low": 475.9552,
+          "ci95_high": 1651.8325,
+          "ci95_half_width": 587.9387
+        },
+        "gw_max_ms_ci95": {
+          "n": 5,
+          "mean": 1653.7529,
+          "std": 949.6826,
+          "ci95_low": 474.7553,
+          "ci95_high": 2832.7505,
+          "ci95_half_width": 1178.9976
+        },
+        "rtt_p50_ms_ci95": {
+          "n": 5,
+          "mean": 498.4968,
+          "std": 69.4679,
+          "ci95_low": 412.2549,
+          "ci95_high": 584.7387,
+          "ci95_half_width": 86.2419
+        },
+        "rtt_p95_ms_ci95": {
+          "n": 5,
+          "mean": 1011.4213,
+          "std": 259.544,
+          "ci95_low": 689.2065,
+          "ci95_high": 1333.636,
+          "ci95_half_width": 322.2147
+        },
+        "rtt_p99_ms_ci95": {
+          "n": 5,
+          "mean": 1408.7983,
+          "std": 640.2452,
+          "ci95_low": 613.9564,
+          "ci95_high": 2203.6402,
+          "ci95_half_width": 794.8419
+        },
+        "error_rate_mean": 0.0
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "requests": 500,
+      "concurrency": 5,
+      "repetitions": 5,
+      "throughput_rps_mean": 92.36,
+      "throughput_rps_ci95_hw": 17.4289,
+      "gw_p50_ms_mean": 16.0912,
+      "gw_p95_ms_mean": 75.8385,
+      "gw_p99_ms_mean": 84.6926,
+      "gw_max_ms_mean": 119.8964,
+      "rtt_p50_ms_mean": 54.7041,
+      "rtt_p99_ms_mean": 126.8273,
+      "error_rate_mean": 0.0,
+      "aggregated": {
+        "repetitions": 5,
+        "throughput_rps_ci95": {
+          "n": 5,
+          "mean": 92.36,
+          "std": 14.039,
+          "ci95_low": 74.9311,
+          "ci95_high": 109.7889,
+          "ci95_half_width": 17.4289
+        },
+        "gw_p50_ms_ci95": {
+          "n": 5,
+          "mean": 16.0912,
+          "std": 2.5071,
+          "ci95_low": 12.9787,
+          "ci95_high": 19.2036,
+          "ci95_half_width": 3.1124
+        },
+        "gw_p95_ms_ci95": {
+          "n": 5,
+          "mean": 75.8385,
+          "std": 9.2122,
+          "ci95_low": 64.4018,
+          "ci95_high": 87.2751,
+          "ci95_half_width": 11.4367
+        },
+        "gw_p99_ms_ci95": {
+          "n": 5,
+          "mean": 84.6926,
+          "std": 9.1177,
+          "ci95_low": 73.3733,
+          "ci95_high": 96.0118,
+          "ci95_half_width": 11.3193
+        },
+        "gw_max_ms_ci95": {
+          "n": 5,
+          "mean": 119.8964,
+          "std": 39.6759,
+          "ci95_low": 70.6402,
+          "ci95_high": 169.1526,
+          "ci95_half_width": 49.2562
+        },
+        "rtt_p50_ms_ci95": {
+          "n": 5,
+          "mean": 54.7041,
+          "std": 24.5799,
+          "ci95_low": 24.1889,
+          "ci95_high": 85.2192,
+          "ci95_half_width": 30.5151
+        },
+        "rtt_p95_ms_ci95": {
+          "n": 5,
+          "mean": 94.7317,
+          "std": 15.0927,
+          "ci95_low": 75.9947,
+          "ci95_high": 113.4688,
+          "ci95_half_width": 18.7371
+        },
+        "rtt_p99_ms_ci95": {
+          "n": 5,
+          "mean": 126.8273,
+          "std": 38.9752,
+          "ci95_low": 78.4409,
+          "ci95_high": 175.2136,
+          "ci95_half_width": 48.3864
+        },
+        "error_rate_mean": 0.0
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "requests": 100,
+      "concurrency": 10,
+      "repetitions": 5,
+      "throughput_rps_mean": 101.884,
+      "throughput_rps_ci95_hw": 3.4833,
+      "gw_p50_ms_mean": 71.6661,
+      "gw_p95_ms_mean": 96.0333,
+      "gw_p99_ms_mean": 140.5372,
+      "gw_max_ms_mean": 146.0083,
+      "rtt_p50_ms_mean": 95.9165,
+      "rtt_p99_ms_mean": 184.6021,
+      "error_rate_mean": 0.0,
+      "aggregated": {
+        "repetitions": 5,
+        "throughput_rps_ci95": {
+          "n": 5,
+          "mean": 101.884,
+          "std": 2.8058,
+          "ci95_low": 98.4007,
+          "ci95_high": 105.3673,
+          "ci95_half_width": 3.4833
+        },
+        "gw_p50_ms_ci95": {
+          "n": 5,
+          "mean": 71.6661,
+          "std": 0.9333,
+          "ci95_low": 70.5074,
+          "ci95_high": 72.8248,
+          "ci95_half_width": 1.1587
+        },
+        "gw_p95_ms_ci95": {
+          "n": 5,
+          "mean": 96.0333,
+          "std": 4.0506,
+          "ci95_low": 91.0047,
+          "ci95_high": 101.062,
+          "ci95_half_width": 5.0287
+        },
+        "gw_p99_ms_ci95": {
+          "n": 5,
+          "mean": 140.5372,
+          "std": 32.1041,
+          "ci95_low": 100.681,
+          "ci95_high": 180.3933,
+          "ci95_half_width": 39.8561
+        },
+        "gw_max_ms_ci95": {
+          "n": 5,
+          "mean": 146.0083,
+          "std": 34.7754,
+          "ci95_low": 102.8359,
+          "ci95_high": 189.1807,
+          "ci95_half_width": 43.1724
+        },
+        "rtt_p50_ms_ci95": {
+          "n": 5,
+          "mean": 95.9165,
+          "std": 1.1372,
+          "ci95_low": 94.5047,
+          "ci95_high": 97.3282,
+          "ci95_half_width": 1.4117
+        },
+        "rtt_p95_ms_ci95": {
+          "n": 5,
+          "mean": 161.0374,
+          "std": 5.8191,
+          "ci95_low": 153.8132,
+          "ci95_high": 168.2617,
+          "ci95_half_width": 7.2242
+        },
+        "rtt_p99_ms_ci95": {
+          "n": 5,
+          "mean": 184.6021,
+          "std": 11.2721,
+          "ci95_low": 170.6082,
+          "ci95_high": 198.5961,
+          "ci95_half_width": 13.994
+        },
+        "error_rate_mean": 0.0
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "requests": 1000,
+      "concurrency": 1,
+      "repetitions": 5,
+      "throughput_rps_mean": 90.668,
+      "throughput_rps_ci95_hw": 12.2279,
+      "gw_p50_ms_mean": 5.7726,
+      "gw_p95_ms_mean": 10.2198,
+      "gw_p99_ms_mean": 19.6924,
+      "gw_max_ms_mean": 68.997,
+      "rtt_p50_ms_mean": 9.8976,
+      "rtt_p99_ms_mean": 29.7691,
+      "error_rate_mean": 0.0,
+      "aggregated": {
+        "repetitions": 5,
+        "throughput_rps_ci95": {
+          "n": 5,
+          "mean": 90.668,
+          "std": 9.8496,
+          "ci95_low": 78.4401,
+          "ci95_high": 102.8959,
+          "ci95_half_width": 12.2279
+        },
+        "gw_p50_ms_ci95": {
+          "n": 5,
+          "mean": 5.7726,
+          "std": 0.4441,
+          "ci95_low": 5.2212,
+          "ci95_high": 6.3239,
+          "ci95_half_width": 0.5514
+        },
+        "gw_p95_ms_ci95": {
+          "n": 5,
+          "mean": 10.2198,
+          "std": 3.4372,
+          "ci95_low": 5.9527,
+          "ci95_high": 14.487,
+          "ci95_half_width": 4.2671
+        },
+        "gw_p99_ms_ci95": {
+          "n": 5,
+          "mean": 19.6924,
+          "std": 11.333,
+          "ci95_low": 5.6228,
+          "ci95_high": 33.762,
+          "ci95_half_width": 14.0696
+        },
+        "gw_max_ms_ci95": {
+          "n": 5,
+          "mean": 68.997,
+          "std": 5.2848,
+          "ci95_low": 62.4361,
+          "ci95_high": 75.5579,
+          "ci95_half_width": 6.5609
+        },
+        "rtt_p50_ms_ci95": {
+          "n": 5,
+          "mean": 9.8976,
+          "std": 0.7885,
+          "ci95_low": 8.9187,
+          "ci95_high": 10.8764,
+          "ci95_half_width": 0.9789
+        },
+        "rtt_p95_ms_ci95": {
+          "n": 5,
+          "mean": 17.2858,
+          "std": 5.0193,
+          "ci95_low": 11.0545,
+          "ci95_high": 23.5171,
+          "ci95_half_width": 6.2313
+        },
+        "rtt_p99_ms_ci95": {
+          "n": 5,
+          "mean": 29.7691,
+          "std": 11.7519,
+          "ci95_low": 15.1794,
+          "ci95_high": 44.3587,
+          "ci95_half_width": 14.5896
+        },
+        "error_rate_mean": 0.0
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "requests": 1000,
+      "concurrency": 5,
+      "repetitions": 5,
+      "throughput_rps_mean": 76.656,
+      "throughput_rps_ci95_hw": 12.0079,
+      "gw_p50_ms_mean": 20.7301,
+      "gw_p95_ms_mean": 78.2263,
+      "gw_p99_ms_mean": 95.2314,
+      "gw_max_ms_mean": 153.9364,
+      "rtt_p50_ms_mean": 78.4232,
+      "rtt_p99_ms_mean": 153.1773,
+      "error_rate_mean": 0.0,
+      "aggregated": {
+        "repetitions": 5,
+        "throughput_rps_ci95": {
+          "n": 5,
+          "mean": 76.656,
+          "std": 9.6723,
+          "ci95_low": 64.6481,
+          "ci95_high": 88.6639,
+          "ci95_half_width": 12.0079
+        },
+        "gw_p50_ms_ci95": {
+          "n": 5,
+          "mean": 20.7301,
+          "std": 3.2057,
+          "ci95_low": 16.7503,
+          "ci95_high": 24.7099,
+          "ci95_half_width": 3.9798
+        },
+        "gw_p95_ms_ci95": {
+          "n": 5,
+          "mean": 78.2263,
+          "std": 3.517,
+          "ci95_low": 73.8601,
+          "ci95_high": 82.5926,
+          "ci95_half_width": 4.3662
+        },
+        "gw_p99_ms_ci95": {
+          "n": 5,
+          "mean": 95.2314,
+          "std": 3.2042,
+          "ci95_low": 91.2535,
+          "ci95_high": 99.2093,
+          "ci95_half_width": 3.9779
+        },
+        "gw_max_ms_ci95": {
+          "n": 5,
+          "mean": 153.9364,
+          "std": 23.549,
+          "ci95_low": 124.7011,
+          "ci95_high": 183.1716,
+          "ci95_half_width": 29.2353
+        },
+        "rtt_p50_ms_ci95": {
+          "n": 5,
+          "mean": 78.4232,
+          "std": 5.3451,
+          "ci95_low": 71.7875,
+          "ci95_high": 85.0589,
+          "ci95_half_width": 6.6357
+        },
+        "rtt_p95_ms_ci95": {
+          "n": 5,
+          "mean": 98.397,
+          "std": 3.7685,
+          "ci95_low": 93.7186,
+          "ci95_high": 103.0754,
+          "ci95_half_width": 4.6784
+        },
+        "rtt_p99_ms_ci95": {
+          "n": 5,
+          "mean": 153.1773,
+          "std": 25.0161,
+          "ci95_low": 122.1207,
+          "ci95_high": 184.234,
+          "ci95_half_width": 31.0566
+        },
+        "error_rate_mean": 0.0
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "requests": 500,
+      "concurrency": 10,
+      "repetitions": 5,
+      "throughput_rps_mean": 65.364,
+      "throughput_rps_ci95_hw": 2.0001,
+      "gw_p50_ms_mean": 90.9004,
+      "gw_p95_ms_mean": 171.8232,
+      "gw_p99_ms_mean": 207.6979,
+      "gw_max_ms_mean": 321.6731,
+      "rtt_p50_ms_mean": 138.7105,
+      "rtt_p99_ms_mean": 299.5665,
+      "error_rate_mean": 0.0,
+      "aggregated": {
+        "repetitions": 5,
+        "throughput_rps_ci95": {
+          "n": 5,
+          "mean": 65.364,
+          "std": 1.6111,
+          "ci95_low": 63.3639,
+          "ci95_high": 67.3641,
+          "ci95_half_width": 2.0001
+        },
+        "gw_p50_ms_ci95": {
+          "n": 5,
+          "mean": 90.9004,
+          "std": 0.6573,
+          "ci95_low": 90.0844,
+          "ci95_high": 91.7164,
+          "ci95_half_width": 0.816
+        },
+        "gw_p95_ms_ci95": {
+          "n": 5,
+          "mean": 171.8232,
+          "std": 7.3635,
+          "ci95_low": 162.6818,
+          "ci95_high": 180.9647,
+          "ci95_half_width": 9.1415
+        },
+        "gw_p99_ms_ci95": {
+          "n": 5,
+          "mean": 207.6979,
+          "std": 13.809,
+          "ci95_low": 190.5545,
+          "ci95_high": 224.8414,
+          "ci95_half_width": 17.1434
+        },
+        "gw_max_ms_ci95": {
+          "n": 5,
+          "mean": 321.6731,
+          "std": 42.8135,
+          "ci95_low": 268.5217,
+          "ci95_high": 374.8246,
+          "ci95_half_width": 53.1514
+        },
+        "rtt_p50_ms_ci95": {
+          "n": 5,
+          "mean": 138.7105,
+          "std": 14.167,
+          "ci95_low": 121.1227,
+          "ci95_high": 156.2984,
+          "ci95_half_width": 17.5878
+        },
+        "rtt_p95_ms_ci95": {
+          "n": 5,
+          "mean": 234.9517,
+          "std": 20.9815,
+          "ci95_low": 208.9039,
+          "ci95_high": 260.9996,
+          "ci95_half_width": 26.0478
+        },
+        "rtt_p99_ms_ci95": {
+          "n": 5,
+          "mean": 299.5665,
+          "std": 14.5903,
+          "ci95_low": 281.4532,
+          "ci95_high": 317.6798,
+          "ci95_half_width": 18.1133
+        },
+        "error_rate_mean": 0.0
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "requests": 1000,
+      "concurrency": 25,
+      "repetitions": 5,
+      "throughput_rps_mean": 49.484,
+      "throughput_rps_ci95_hw": 3.1829,
+      "gw_p50_ms_mean": 275.2167,
+      "gw_p95_ms_mean": 619.385,
+      "gw_p99_ms_mean": 849.0502,
+      "gw_max_ms_mean": 1275.2368,
+      "rtt_p50_ms_mean": 467.3984,
+      "rtt_p99_ms_mean": 1134.4911,
+      "error_rate_mean": 0.0,
+      "aggregated": {
+        "repetitions": 5,
+        "throughput_rps_ci95": {
+          "n": 5,
+          "mean": 49.484,
+          "std": 2.5638,
+          "ci95_low": 46.3011,
+          "ci95_high": 52.6669,
+          "ci95_half_width": 3.1829
+        },
+        "gw_p50_ms_ci95": {
+          "n": 5,
+          "mean": 275.2167,
+          "std": 9.0639,
+          "ci95_low": 263.9642,
+          "ci95_high": 286.4693,
+          "ci95_half_width": 11.2526
+        },
+        "gw_p95_ms_ci95": {
+          "n": 5,
+          "mean": 619.385,
+          "std": 31.8154,
+          "ci95_low": 579.8873,
+          "ci95_high": 658.8827,
+          "ci95_half_width": 39.4977
+        },
+        "gw_p99_ms_ci95": {
+          "n": 5,
+          "mean": 849.0502,
+          "std": 46.199,
+          "ci95_low": 791.6957,
+          "ci95_high": 906.4047,
+          "ci95_half_width": 57.3545
+        },
+        "gw_max_ms_ci95": {
+          "n": 5,
+          "mean": 1275.2368,
+          "std": 190.9734,
+          "ci95_low": 1038.15,
+          "ci95_high": 1512.3236,
+          "ci95_half_width": 237.0868
+        },
+        "rtt_p50_ms_ci95": {
+          "n": 5,
+          "mean": 467.3984,
+          "std": 28.5463,
+          "ci95_low": 431.9592,
+          "ci95_high": 502.8377,
+          "ci95_half_width": 35.4393
+        },
+        "rtt_p95_ms_ci95": {
+          "n": 5,
+          "mean": 887.0812,
+          "std": 61.1557,
+          "ci95_low": 811.1585,
+          "ci95_high": 963.0038,
+          "ci95_half_width": 75.9226
+        },
+        "rtt_p99_ms_ci95": {
+          "n": 5,
+          "mean": 1134.4911,
+          "std": 61.9061,
+          "ci95_low": 1057.6369,
+          "ci95_high": 1211.3453,
+          "ci95_half_width": 76.8542
+        },
+        "error_rate_mean": 0.0
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "requests": 100,
+      "concurrency": 25,
+      "repetitions": 5,
+      "throughput_rps_mean": 50.336,
+      "throughput_rps_ci95_hw": 3.4252,
+      "gw_p50_ms_mean": 270.9224,
+      "gw_p95_ms_mean": 609.3005,
+      "gw_p99_ms_mean": 746.8052,
+      "gw_max_ms_mean": 899.2671,
+      "rtt_p50_ms_mean": 443.5043,
+      "rtt_p99_ms_mean": 982.9395,
+      "error_rate_mean": 0.0,
+      "aggregated": {
+        "repetitions": 5,
+        "throughput_rps_ci95": {
+          "n": 5,
+          "mean": 50.336,
+          "std": 2.759,
+          "ci95_low": 46.9108,
+          "ci95_high": 53.7612,
+          "ci95_half_width": 3.4252
+        },
+        "gw_p50_ms_ci95": {
+          "n": 5,
+          "mean": 270.9224,
+          "std": 30.552,
+          "ci95_low": 232.9932,
+          "ci95_high": 308.8516,
+          "ci95_half_width": 37.9292
+        },
+        "gw_p95_ms_ci95": {
+          "n": 5,
+          "mean": 609.3005,
+          "std": 70.2306,
+          "ci95_low": 522.1118,
+          "ci95_high": 696.4893,
+          "ci95_half_width": 87.1888
+        },
+        "gw_p99_ms_ci95": {
+          "n": 5,
+          "mean": 746.8052,
+          "std": 97.5529,
+          "ci95_low": 625.6967,
+          "ci95_high": 867.9138,
+          "ci95_half_width": 121.1085
+        },
+        "gw_max_ms_ci95": {
+          "n": 5,
+          "mean": 899.2671,
+          "std": 177.7132,
+          "ci95_low": 678.6423,
+          "ci95_high": 1119.8918,
+          "ci95_half_width": 220.6247
+        },
+        "rtt_p50_ms_ci95": {
+          "n": 5,
+          "mean": 443.5043,
+          "std": 38.8011,
+          "ci95_low": 395.334,
+          "ci95_high": 491.6745,
+          "ci95_half_width": 48.1702
+        },
+        "rtt_p95_ms_ci95": {
+          "n": 5,
+          "mean": 832.9813,
+          "std": 36.6928,
+          "ci95_low": 787.4285,
+          "ci95_high": 878.5341,
+          "ci95_half_width": 45.5528
+        },
+        "rtt_p99_ms_ci95": {
+          "n": 5,
+          "mean": 982.9395,
+          "std": 49.5285,
+          "ci95_low": 921.4516,
+          "ci95_high": 1044.4275,
+          "ci95_half_width": 61.4879
+        },
+        "error_rate_mean": 0.0
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "requests": 500,
+      "concurrency": 1,
+      "repetitions": 5,
+      "throughput_rps_mean": 53.414,
+      "throughput_rps_ci95_hw": 12.5535,
+      "gw_p50_ms_mean": 10.06,
+      "gw_p95_ms_mean": 19.2805,
+      "gw_p99_ms_mean": 53.1864,
+      "gw_max_ms_mean": 80.6303,
+      "rtt_p50_ms_mean": 17.603,
+      "rtt_p99_ms_mean": 63.3426,
+      "error_rate_mean": 0.0,
+      "aggregated": {
+        "repetitions": 5,
+        "throughput_rps_ci95": {
+          "n": 5,
+          "mean": 53.414,
+          "std": 10.1118,
+          "ci95_low": 40.8605,
+          "ci95_high": 65.9675,
+          "ci95_half_width": 12.5535
+        },
+        "gw_p50_ms_ci95": {
+          "n": 5,
+          "mean": 10.06,
+          "std": 2.2877,
+          "ci95_low": 7.2199,
+          "ci95_high": 12.9001,
+          "ci95_half_width": 2.8401
+        },
+        "gw_p95_ms_ci95": {
+          "n": 5,
+          "mean": 19.2805,
+          "std": 7.0646,
+          "ci95_low": 10.5101,
+          "ci95_high": 28.0509,
+          "ci95_half_width": 8.7704
+        },
+        "gw_p99_ms_ci95": {
+          "n": 5,
+          "mean": 53.1864,
+          "std": 18.7209,
+          "ci95_low": 29.945,
+          "ci95_high": 76.4278,
+          "ci95_half_width": 23.2414
+        },
+        "gw_max_ms_ci95": {
+          "n": 5,
+          "mean": 80.6303,
+          "std": 3.0271,
+          "ci95_low": 76.8722,
+          "ci95_high": 84.3884,
+          "ci95_half_width": 3.7581
+        },
+        "rtt_p50_ms_ci95": {
+          "n": 5,
+          "mean": 17.603,
+          "std": 4.116,
+          "ci95_low": 12.4931,
+          "ci95_high": 22.7129,
+          "ci95_half_width": 5.1099
+        },
+        "rtt_p95_ms_ci95": {
+          "n": 5,
+          "mean": 30.5208,
+          "std": 10.36,
+          "ci95_low": 17.6593,
+          "ci95_high": 43.3824,
+          "ci95_half_width": 12.8616
+        },
+        "rtt_p99_ms_ci95": {
+          "n": 5,
+          "mean": 63.3426,
+          "std": 16.7523,
+          "ci95_low": 42.5452,
+          "ci95_high": 84.1401,
+          "ci95_half_width": 20.7974
+        },
+        "error_rate_mean": 0.0
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "requests": 100,
+      "concurrency": 1,
+      "repetitions": 5,
+      "throughput_rps_mean": 42.07,
+      "throughput_rps_ci95_hw": 8.8314,
+      "gw_p50_ms_mean": 12.1137,
+      "gw_p95_ms_mean": 37.3995,
+      "gw_p99_ms_mean": 45.6607,
+      "gw_max_ms_mean": 53.178,
+      "rtt_p50_ms_mean": 21.1432,
+      "rtt_p99_ms_mean": 59.5068,
+      "error_rate_mean": 0.0,
+      "aggregated": {
+        "repetitions": 5,
+        "throughput_rps_ci95": {
+          "n": 5,
+          "mean": 42.07,
+          "std": 7.1137,
+          "ci95_low": 33.2386,
+          "ci95_high": 50.9014,
+          "ci95_half_width": 8.8314
+        },
+        "gw_p50_ms_ci95": {
+          "n": 5,
+          "mean": 12.1137,
+          "std": 1.2456,
+          "ci95_low": 10.5673,
+          "ci95_high": 13.66,
+          "ci95_half_width": 1.5464
+        },
+        "gw_p95_ms_ci95": {
+          "n": 5,
+          "mean": 37.3995,
+          "std": 23.041,
+          "ci95_low": 8.795,
+          "ci95_high": 66.0041,
+          "ci95_half_width": 28.6045
+        },
+        "gw_p99_ms_ci95": {
+          "n": 5,
+          "mean": 45.6607,
+          "std": 27.061,
+          "ci95_low": 12.0654,
+          "ci95_high": 79.2559,
+          "ci95_half_width": 33.5952
+        },
+        "gw_max_ms_ci95": {
+          "n": 5,
+          "mean": 53.178,
+          "std": 31.6958,
+          "ci95_low": 13.8288,
+          "ci95_high": 92.5271,
+          "ci95_half_width": 39.3492
+        },
+        "rtt_p50_ms_ci95": {
+          "n": 5,
+          "mean": 21.1432,
+          "std": 2.6448,
+          "ci95_low": 17.8598,
+          "ci95_high": 24.4266,
+          "ci95_half_width": 3.2834
+        },
+        "rtt_p95_ms_ci95": {
+          "n": 5,
+          "mean": 48.9331,
+          "std": 22.3325,
+          "ci95_low": 21.208,
+          "ci95_high": 76.6581,
+          "ci95_half_width": 27.7251
+        },
+        "rtt_p99_ms_ci95": {
+          "n": 5,
+          "mean": 59.5068,
+          "std": 27.3779,
+          "ci95_low": 25.5181,
+          "ci95_high": 93.4955,
+          "ci95_half_width": 33.9887
+        },
+        "error_rate_mean": 0.0
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "requests": 100,
+      "concurrency": 5,
+      "repetitions": 5,
+      "throughput_rps_mean": 58.548,
+      "throughput_rps_ci95_hw": 4.879,
+      "gw_p50_ms_mean": 50.4598,
+      "gw_p95_ms_mean": 85.2787,
+      "gw_p99_ms_mean": 96.9671,
+      "gw_max_ms_mean": 111.0568,
+      "rtt_p50_ms_mean": 89.3211,
+      "rtt_p99_ms_mean": 149.7801,
+      "error_rate_mean": 0.0,
+      "aggregated": {
+        "repetitions": 5,
+        "throughput_rps_ci95": {
+          "n": 5,
+          "mean": 58.548,
+          "std": 3.93,
+          "ci95_low": 53.669,
+          "ci95_high": 63.427,
+          "ci95_half_width": 4.879
+        },
+        "gw_p50_ms_ci95": {
+          "n": 5,
+          "mean": 50.4598,
+          "std": 19.8624,
+          "ci95_low": 25.8013,
+          "ci95_high": 75.1183,
+          "ci95_half_width": 24.6585
+        },
+        "gw_p95_ms_ci95": {
+          "n": 5,
+          "mean": 85.2787,
+          "std": 5.0136,
+          "ci95_low": 79.0545,
+          "ci95_high": 91.5029,
+          "ci95_half_width": 6.2242
+        },
+        "gw_p99_ms_ci95": {
+          "n": 5,
+          "mean": 96.9671,
+          "std": 15.5137,
+          "ci95_low": 77.7075,
+          "ci95_high": 116.2268,
+          "ci95_half_width": 19.2597
+        },
+        "gw_max_ms_ci95": {
+          "n": 5,
+          "mean": 111.0568,
+          "std": 38.886,
+          "ci95_low": 62.7812,
+          "ci95_high": 159.3325,
+          "ci95_half_width": 48.2756
+        },
+        "rtt_p50_ms_ci95": {
+          "n": 5,
+          "mean": 89.3211,
+          "std": 2.6903,
+          "ci95_low": 85.9812,
+          "ci95_high": 92.661,
+          "ci95_half_width": 3.3399
+        },
+        "rtt_p95_ms_ci95": {
+          "n": 5,
+          "mean": 121.1603,
+          "std": 29.1456,
+          "ci95_low": 84.9771,
+          "ci95_high": 157.3435,
+          "ci95_half_width": 36.1832
+        },
+        "rtt_p99_ms_ci95": {
+          "n": 5,
+          "mean": 149.7801,
+          "std": 37.8096,
+          "ci95_low": 102.8408,
+          "ci95_high": 196.7193,
+          "ci95_half_width": 46.9392
+        },
+        "error_rate_mean": 0.0
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "requests": 1000,
+      "concurrency": 10,
+      "repetitions": 5,
+      "throughput_rps_mean": 55.478,
+      "throughput_rps_ci95_hw": 3.6743,
+      "gw_p50_ms_mean": 99.0759,
+      "gw_p95_ms_mean": 192.267,
+      "gw_p99_ms_mean": 266.9091,
+      "gw_max_ms_mean": 432.5516,
+      "rtt_p50_ms_mean": 181.0126,
+      "rtt_p99_ms_mean": 369.8041,
+      "error_rate_mean": 0.0,
+      "aggregated": {
+        "repetitions": 5,
+        "throughput_rps_ci95": {
+          "n": 5,
+          "mean": 55.478,
+          "std": 2.9597,
+          "ci95_low": 51.8037,
+          "ci95_high": 59.1523,
+          "ci95_half_width": 3.6743
+        },
+        "gw_p50_ms_ci95": {
+          "n": 5,
+          "mean": 99.0759,
+          "std": 2.4887,
+          "ci95_low": 95.9863,
+          "ci95_high": 102.1655,
+          "ci95_half_width": 3.0896
+        },
+        "gw_p95_ms_ci95": {
+          "n": 5,
+          "mean": 192.267,
+          "std": 6.385,
+          "ci95_low": 184.3403,
+          "ci95_high": 200.1937,
+          "ci95_half_width": 7.9267
+        },
+        "gw_p99_ms_ci95": {
+          "n": 5,
+          "mean": 266.9091,
+          "std": 25.9272,
+          "ci95_low": 234.7214,
+          "ci95_high": 299.0969,
+          "ci95_half_width": 32.1877
+        },
+        "gw_max_ms_ci95": {
+          "n": 5,
+          "mean": 432.5516,
+          "std": 73.7743,
+          "ci95_low": 340.9634,
+          "ci95_high": 524.1398,
+          "ci95_half_width": 91.5882
+        },
+        "rtt_p50_ms_ci95": {
+          "n": 5,
+          "mean": 181.0126,
+          "std": 6.3242,
+          "ci95_low": 173.1613,
+          "ci95_high": 188.8639,
+          "ci95_half_width": 7.8513
+        },
+        "rtt_p95_ms_ci95": {
+          "n": 5,
+          "mean": 287.4681,
+          "std": 11.1473,
+          "ci95_low": 273.6292,
+          "ci95_high": 301.307,
+          "ci95_half_width": 13.8389
+        },
+        "rtt_p99_ms_ci95": {
+          "n": 5,
+          "mean": 369.8041,
+          "std": 30.4031,
+          "ci95_low": 332.0597,
+          "ci95_high": 407.5485,
+          "ci95_half_width": 37.7444
+        },
+        "error_rate_mean": 0.0
+      }
+    }
+  ],
+  "raw_repetitions": [
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 0,
+      "requests": 500,
+      "concurrency": 25,
+      "warmup_excluded": 20,
+      "elapsed_s": 10.5152,
+      "throughput_rps": 47.55,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 500,
+        "min_ms": 208.19,
+        "median_ms": 485.5311,
+        "p95_ms": 888.415,
+        "p99_ms": 1017.2654,
+        "max_ms": 1578.543,
+        "mean_ms": 518.2298
+      },
+      "gateway_overhead_stats": {
+        "count": 500,
+        "min_ms": 103.9011,
+        "median_ms": 287.1668,
+        "p95_ms": 597.0702,
+        "p99_ms": 759.8142,
+        "max_ms": 1317.9494,
+        "mean_ms": 312.741
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 1,
+      "requests": 500,
+      "concurrency": 25,
+      "warmup_excluded": 20,
+      "elapsed_s": 14.6232,
+      "throughput_rps": 34.19,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 500,
+        "min_ms": 207.7932,
+        "median_ms": 608.7227,
+        "p95_ms": 1472.8697,
+        "p99_ms": 2518.3033,
+        "max_ms": 4001.9089,
+        "mean_ms": 726.0668
+      },
+      "gateway_overhead_stats": {
+        "count": 500,
+        "min_ms": 100.276,
+        "median_ms": 329.1773,
+        "p95_ms": 984.1914,
+        "p99_ms": 1878.3392,
+        "max_ms": 3322.4226,
+        "mean_ms": 438.1647
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 2,
+      "requests": 500,
+      "concurrency": 25,
+      "warmup_excluded": 20,
+      "elapsed_s": 11.2027,
+      "throughput_rps": 44.63,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 500,
+        "min_ms": 105.0699,
+        "median_ms": 505.7231,
+        "p95_ms": 944.2451,
+        "p99_ms": 1404.0285,
+        "max_ms": 1701.7461,
+        "mean_ms": 553.9544
+      },
+      "gateway_overhead_stats": {
+        "count": 500,
+        "min_ms": 25.5744,
+        "median_ms": 289.6716,
+        "p95_ms": 698.7562,
+        "p99_ms": 1083.6533,
+        "max_ms": 1315.6184,
+        "mean_ms": 334.9978
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 3,
+      "requests": 500,
+      "concurrency": 25,
+      "warmup_excluded": 20,
+      "elapsed_s": 9.9976,
+      "throughput_rps": 50.01,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 500,
+        "min_ms": 114.0474,
+        "median_ms": 473.4047,
+        "p95_ms": 869.391,
+        "p99_ms": 1029.7849,
+        "max_ms": 1609.227,
+        "mean_ms": 495.8776
+      },
+      "gateway_overhead_stats": {
+        "count": 500,
+        "min_ms": 18.4373,
+        "median_ms": 279.4573,
+        "p95_ms": 605.4005,
+        "p99_ms": 813.614,
+        "max_ms": 1381.4257,
+        "mean_ms": 307.4527
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 4,
+      "requests": 500,
+      "concurrency": 25,
+      "warmup_excluded": 20,
+      "elapsed_s": 9.3403,
+      "throughput_rps": 53.53,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 500,
+        "min_ms": 116.7899,
+        "median_ms": 419.1026,
+        "p95_ms": 882.1856,
+        "p99_ms": 1074.6095,
+        "max_ms": 1420.0634,
+        "mean_ms": 464.8727
+      },
+      "gateway_overhead_stats": {
+        "count": 500,
+        "min_ms": 36.2989,
+        "median_ms": 221.4356,
+        "p95_ms": 572.4058,
+        "p99_ms": 784.0485,
+        "max_ms": 931.3484,
+        "mean_ms": 274.7298
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 0,
+      "requests": 500,
+      "concurrency": 5,
+      "warmup_excluded": 20,
+      "elapsed_s": 6.0572,
+      "throughput_rps": 82.55,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 500,
+        "min_ms": 18.8218,
+        "median_ms": 73.0191,
+        "p95_ms": 99.864,
+        "p99_ms": 164.4917,
+        "max_ms": 200.069,
+        "mean_ms": 60.1392
+      },
+      "gateway_overhead_stats": {
+        "count": 500,
+        "min_ms": 9.9511,
+        "median_ms": 17.1961,
+        "p95_ms": 83.0662,
+        "p99_ms": 92.1174,
+        "max_ms": 166.8115,
+        "mean_ms": 35.1026
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 1,
+      "requests": 500,
+      "concurrency": 5,
+      "warmup_excluded": 20,
+      "elapsed_s": 6.6979,
+      "throughput_rps": 74.65,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 500,
+        "min_ms": 14.5684,
+        "median_ms": 76.2769,
+        "p95_ms": 116.4025,
+        "p99_ms": 173.9365,
+        "max_ms": 194.2632,
+        "mean_ms": 66.8687
+      },
+      "gateway_overhead_stats": {
+        "count": 500,
+        "min_ms": 9.1168,
+        "median_ms": 19.7198,
+        "p95_ms": 87.0108,
+        "p99_ms": 96.3055,
+        "max_ms": 159.7233,
+        "mean_ms": 38.4845
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 2,
+      "requests": 500,
+      "concurrency": 5,
+      "warmup_excluded": 20,
+      "elapsed_s": 5.4124,
+      "throughput_rps": 92.38,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 500,
+        "min_ms": 14.4259,
+        "median_ms": 68.2729,
+        "p95_ms": 96.5272,
+        "p99_ms": 103.2003,
+        "max_ms": 159.2183,
+        "mean_ms": 54.0387
+      },
+      "gateway_overhead_stats": {
+        "count": 500,
+        "min_ms": 8.6949,
+        "median_ms": 15.9787,
+        "p95_ms": 75.4257,
+        "p99_ms": 82.1292,
+        "max_ms": 91.9437,
+        "mean_ms": 31.1509
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 3,
+      "requests": 500,
+      "concurrency": 5,
+      "warmup_excluded": 20,
+      "elapsed_s": 4.693,
+      "throughput_rps": 106.54,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 500,
+        "min_ms": 12.6862,
+        "median_ms": 26.7619,
+        "p95_ms": 79.2004,
+        "p99_ms": 98.5659,
+        "max_ms": 103.491,
+        "mean_ms": 46.8449
+      },
+      "gateway_overhead_stats": {
+        "count": 500,
+        "min_ms": 8.1222,
+        "median_ms": 13.6023,
+        "p95_ms": 66.3661,
+        "p99_ms": 76.0906,
+        "max_ms": 90.6536,
+        "mean_ms": 27.1379
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 4,
+      "requests": 500,
+      "concurrency": 5,
+      "warmup_excluded": 20,
+      "elapsed_s": 4.7312,
+      "throughput_rps": 105.68,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 500,
+        "min_ms": 12.0457,
+        "median_ms": 29.1896,
+        "p95_ms": 81.6646,
+        "p99_ms": 93.942,
+        "max_ms": 107.0079,
+        "mean_ms": 47.2279
+      },
+      "gateway_overhead_stats": {
+        "count": 500,
+        "min_ms": 7.2933,
+        "median_ms": 13.9589,
+        "p95_ms": 67.3235,
+        "p99_ms": 76.8202,
+        "max_ms": 90.3499,
+        "mean_ms": 28.054
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 0,
+      "requests": 100,
+      "concurrency": 10,
+      "warmup_excluded": 20,
+      "elapsed_s": 0.9776,
+      "throughput_rps": 102.29,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 100,
+        "min_ms": 31.9102,
+        "median_ms": 94.2784,
+        "p95_ms": 166.0162,
+        "p99_ms": 178.6823,
+        "max_ms": 180.4306,
+        "mean_ms": 93.3376
+      },
+      "gateway_overhead_stats": {
+        "count": 100,
+        "min_ms": 13.9717,
+        "median_ms": 70.2038,
+        "p95_ms": 92.5463,
+        "p99_ms": 106.3744,
+        "max_ms": 109.7128,
+        "mean_ms": 53.9499
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 1,
+      "requests": 100,
+      "concurrency": 10,
+      "warmup_excluded": 20,
+      "elapsed_s": 0.9392,
+      "throughput_rps": 106.48,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 100,
+        "min_ms": 22.2348,
+        "median_ms": 95.659,
+        "p95_ms": 158.5067,
+        "p99_ms": 184.2498,
+        "max_ms": 199.9955,
+        "mean_ms": 92.941
+      },
+      "gateway_overhead_stats": {
+        "count": 100,
+        "min_ms": 14.6082,
+        "median_ms": 72.3064,
+        "p95_ms": 102.7696,
+        "p99_ms": 155.2579,
+        "max_ms": 163.9579,
+        "mean_ms": 55.634
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 2,
+      "requests": 100,
+      "concurrency": 10,
+      "warmup_excluded": 20,
+      "elapsed_s": 0.9883,
+      "throughput_rps": 101.18,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 100,
+        "min_ms": 25.5032,
+        "median_ms": 96.1616,
+        "p95_ms": 166.5005,
+        "p99_ms": 177.5347,
+        "max_ms": 190.2921,
+        "mean_ms": 97.8059
+      },
+      "gateway_overhead_stats": {
+        "count": 100,
+        "min_ms": 16.1389,
+        "median_ms": 71.6839,
+        "p95_ms": 95.2239,
+        "p99_ms": 149.1273,
+        "max_ms": 150.6458,
+        "mean_ms": 59.1394
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 3,
+      "requests": 100,
+      "concurrency": 10,
+      "warmup_excluded": 20,
+      "elapsed_s": 0.9979,
+      "throughput_rps": 100.22,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 100,
+        "min_ms": 27.1055,
+        "median_ms": 96.0343,
+        "p95_ms": 152.4387,
+        "p99_ms": 204.1978,
+        "max_ms": 212.16,
+        "mean_ms": 97.6448
+      },
+      "gateway_overhead_stats": {
+        "count": 100,
+        "min_ms": 14.3767,
+        "median_ms": 71.5148,
+        "p95_ms": 96.307,
+        "p99_ms": 182.0618,
+        "max_ms": 192.1199,
+        "mean_ms": 56.9306
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 4,
+      "requests": 100,
+      "concurrency": 10,
+      "warmup_excluded": 20,
+      "elapsed_s": 1.0076,
+      "throughput_rps": 99.25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 100,
+        "min_ms": 27.4675,
+        "median_ms": 97.4491,
+        "p95_ms": 161.725,
+        "p99_ms": 178.3461,
+        "max_ms": 178.4362,
+        "mean_ms": 99.2153
+      },
+      "gateway_overhead_stats": {
+        "count": 100,
+        "min_ms": 14.6304,
+        "median_ms": 72.6215,
+        "p95_ms": 93.3199,
+        "p99_ms": 109.8644,
+        "max_ms": 113.6051,
+        "mean_ms": 57.3557
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 0,
+      "requests": 1000,
+      "concurrency": 1,
+      "warmup_excluded": 20,
+      "elapsed_s": 13.4711,
+      "throughput_rps": 74.23,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 1000,
+        "min_ms": 6.9382,
+        "median_ms": 11.2916,
+        "p95_ms": 24.4799,
+        "p99_ms": 43.2178,
+        "max_ms": 80.3035,
+        "mean_ms": 13.4456
+      },
+      "gateway_overhead_stats": {
+        "count": 1000,
+        "min_ms": 3.7539,
+        "median_ms": 6.5533,
+        "p95_ms": 15.9722,
+        "p99_ms": 38.3262,
+        "max_ms": 74.5705,
+        "mean_ms": 8.1121
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 1,
+      "requests": 1000,
+      "concurrency": 1,
+      "warmup_excluded": 20,
+      "elapsed_s": 10.2888,
+      "throughput_rps": 97.19,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 1000,
+        "min_ms": 6.8611,
+        "median_ms": 9.5711,
+        "p95_ms": 12.7871,
+        "p99_ms": 20.7474,
+        "max_ms": 72.4074,
+        "mean_ms": 10.2674
+      },
+      "gateway_overhead_stats": {
+        "count": 1000,
+        "min_ms": 3.7982,
+        "median_ms": 5.5843,
+        "p95_ms": 7.6334,
+        "p99_ms": 12.4949,
+        "max_ms": 67.9507,
+        "mean_ms": 6.1061
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 2,
+      "requests": 1000,
+      "concurrency": 1,
+      "warmup_excluded": 20,
+      "elapsed_s": 10.2468,
+      "throughput_rps": 97.59,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 1000,
+        "min_ms": 7.0603,
+        "median_ms": 9.3516,
+        "p95_ms": 14.0415,
+        "p99_ms": 22.0397,
+        "max_ms": 77.7679,
+        "mean_ms": 10.2252
+      },
+      "gateway_overhead_stats": {
+        "count": 1000,
+        "min_ms": 3.8109,
+        "median_ms": 5.4456,
+        "p95_ms": 8.0114,
+        "p99_ms": 11.2042,
+        "max_ms": 64.883,
+        "mean_ms": 5.9062
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 3,
+      "requests": 1000,
+      "concurrency": 1,
+      "warmup_excluded": 20,
+      "elapsed_s": 10.4657,
+      "throughput_rps": 95.55,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 1000,
+        "min_ms": 7.2673,
+        "median_ms": 9.5996,
+        "p95_ms": 14.5515,
+        "p99_ms": 20.8141,
+        "max_ms": 74.6189,
+        "mean_ms": 10.4323
+      },
+      "gateway_overhead_stats": {
+        "count": 1000,
+        "min_ms": 3.908,
+        "median_ms": 5.6095,
+        "p95_ms": 8.7062,
+        "p99_ms": 13.8404,
+        "max_ms": 63.1981,
+        "mean_ms": 6.1583
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 4,
+      "requests": 1000,
+      "concurrency": 1,
+      "warmup_excluded": 20,
+      "elapsed_s": 11.2644,
+      "throughput_rps": 88.78,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 1000,
+        "min_ms": 7.2288,
+        "median_ms": 9.6739,
+        "p95_ms": 20.569,
+        "p99_ms": 42.0263,
+        "max_ms": 78.9683,
+        "mean_ms": 11.2411
+      },
+      "gateway_overhead_stats": {
+        "count": 1000,
+        "min_ms": 3.99,
+        "median_ms": 5.6702,
+        "p95_ms": 10.7759,
+        "p99_ms": 22.5963,
+        "max_ms": 74.3827,
+        "mean_ms": 6.6383
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 0,
+      "requests": 1000,
+      "concurrency": 5,
+      "warmup_excluded": 20,
+      "elapsed_s": 10.6634,
+      "throughput_rps": 93.78,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 1000,
+        "min_ms": 16.775,
+        "median_ms": 68.9853,
+        "p95_ms": 93.9055,
+        "p99_ms": 151.2141,
+        "max_ms": 186.7689,
+        "mean_ms": 53.2519
+      },
+      "gateway_overhead_stats": {
+        "count": 1000,
+        "min_ms": 8.5949,
+        "median_ms": 15.0558,
+        "p95_ms": 72.947,
+        "p99_ms": 93.4476,
+        "max_ms": 156.5023,
+        "mean_ms": 30.2194
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 1,
+      "requests": 1000,
+      "concurrency": 5,
+      "warmup_excluded": 20,
+      "elapsed_s": 13.9155,
+      "throughput_rps": 71.86,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 1000,
+        "min_ms": 16.547,
+        "median_ms": 81.0385,
+        "p95_ms": 103.6757,
+        "p99_ms": 165.451,
+        "max_ms": 193.8908,
+        "mean_ms": 69.432
+      },
+      "gateway_overhead_stats": {
+        "count": 1000,
+        "min_ms": 9.6129,
+        "median_ms": 22.7365,
+        "p95_ms": 82.1638,
+        "p99_ms": 98.9642,
+        "max_ms": 177.2755,
+        "mean_ms": 40.5681
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 2,
+      "requests": 1000,
+      "concurrency": 5,
+      "warmup_excluded": 20,
+      "elapsed_s": 13.9013,
+      "throughput_rps": 71.94,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 1000,
+        "min_ms": 21.3369,
+        "median_ms": 81.0383,
+        "p95_ms": 99.3062,
+        "p99_ms": 168.1256,
+        "max_ms": 199.1137,
+        "mean_ms": 69.3961
+      },
+      "gateway_overhead_stats": {
+        "count": 1000,
+        "min_ms": 9.865,
+        "median_ms": 22.1423,
+        "p95_ms": 80.1626,
+        "p99_ms": 95.1699,
+        "max_ms": 154.9156,
+        "mean_ms": 40.5611
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 3,
+      "requests": 1000,
+      "concurrency": 5,
+      "warmup_excluded": 20,
+      "elapsed_s": 13.3893,
+      "throughput_rps": 74.69,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 1000,
+        "min_ms": 21.2336,
+        "median_ms": 79.3704,
+        "p95_ms": 95.7459,
+        "p99_ms": 110.4957,
+        "max_ms": 188.2417,
+        "mean_ms": 66.8286
+      },
+      "gateway_overhead_stats": {
+        "count": 1000,
+        "min_ms": 9.7306,
+        "median_ms": 21.4424,
+        "p95_ms": 76.886,
+        "p99_ms": 90.9584,
+        "max_ms": 166.0342,
+        "mean_ms": 39.1599
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 4,
+      "requests": 1000,
+      "concurrency": 5,
+      "warmup_excluded": 20,
+      "elapsed_s": 14.0835,
+      "throughput_rps": 71.01,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 1000,
+        "min_ms": 20.0765,
+        "median_ms": 81.6835,
+        "p95_ms": 99.3518,
+        "p99_ms": 170.6002,
+        "max_ms": 205.2518,
+        "mean_ms": 70.1624
+      },
+      "gateway_overhead_stats": {
+        "count": 1000,
+        "min_ms": 9.8135,
+        "median_ms": 22.2735,
+        "p95_ms": 78.9723,
+        "p99_ms": 97.6167,
+        "max_ms": 114.9542,
+        "mean_ms": 40.6979
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 0,
+      "requests": 500,
+      "concurrency": 10,
+      "warmup_excluded": 20,
+      "elapsed_s": 7.5889,
+      "throughput_rps": 65.89,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 500,
+        "min_ms": 36.0834,
+        "median_ms": 136.2671,
+        "p95_ms": 217.7526,
+        "p99_ms": 283.0015,
+        "max_ms": 365.0521,
+        "mean_ms": 151.4748
+      },
+      "gateway_overhead_stats": {
+        "count": 500,
+        "min_ms": 21.601,
+        "median_ms": 91.0027,
+        "p95_ms": 176.8487,
+        "p99_ms": 201.4203,
+        "max_ms": 292.7707,
+        "mean_ms": 90.5687
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 1,
+      "requests": 500,
+      "concurrency": 10,
+      "warmup_excluded": 20,
+      "elapsed_s": 7.6658,
+      "throughput_rps": 65.22,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 500,
+        "min_ms": 89.4408,
+        "median_ms": 133.6155,
+        "p95_ms": 231.5619,
+        "p99_ms": 307.0792,
+        "max_ms": 394.8014,
+        "mean_ms": 152.2441
+      },
+      "gateway_overhead_stats": {
+        "count": 500,
+        "min_ms": 23.3426,
+        "median_ms": 90.7979,
+        "p95_ms": 178.1795,
+        "p99_ms": 230.984,
+        "max_ms": 369.3235,
+        "mean_ms": 90.1845
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 2,
+      "requests": 500,
+      "concurrency": 10,
+      "warmup_excluded": 20,
+      "elapsed_s": 7.5164,
+      "throughput_rps": 66.52,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 500,
+        "min_ms": 45.7186,
+        "median_ms": 127.5381,
+        "p95_ms": 256.8952,
+        "p99_ms": 300.0723,
+        "max_ms": 399.0615,
+        "mean_ms": 149.2651
+      },
+      "gateway_overhead_stats": {
+        "count": 500,
+        "min_ms": 19.6022,
+        "median_ms": 89.8604,
+        "p95_ms": 167.114,
+        "p99_ms": 198.882,
+        "max_ms": 273.1724,
+        "mean_ms": 88.3249
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 3,
+      "requests": 500,
+      "concurrency": 10,
+      "warmup_excluded": 20,
+      "elapsed_s": 7.9804,
+      "throughput_rps": 62.65,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 500,
+        "min_ms": 86.2724,
+        "median_ms": 163.4122,
+        "p95_ms": 256.3104,
+        "p99_ms": 319.3942,
+        "max_ms": 487.6933,
+        "mean_ms": 158.9249
+      },
+      "gateway_overhead_stats": {
+        "count": 500,
+        "min_ms": 22.3042,
+        "median_ms": 91.6259,
+        "p95_ms": 175.7941,
+        "p99_ms": 209.5106,
+        "max_ms": 363.2996,
+        "mean_ms": 92.1493
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 4,
+      "requests": 500,
+      "concurrency": 10,
+      "warmup_excluded": 20,
+      "elapsed_s": 7.5147,
+      "throughput_rps": 66.54,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 500,
+        "min_ms": 32.1088,
+        "median_ms": 132.7197,
+        "p95_ms": 212.2386,
+        "p99_ms": 288.2851,
+        "max_ms": 388.8226,
+        "mean_ms": 149.9684
+      },
+      "gateway_overhead_stats": {
+        "count": 500,
+        "min_ms": 21.5598,
+        "median_ms": 91.2152,
+        "p95_ms": 161.1799,
+        "p99_ms": 197.6928,
+        "max_ms": 309.7995,
+        "mean_ms": 89.515
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 0,
+      "requests": 1000,
+      "concurrency": 25,
+      "warmup_excluded": 20,
+      "elapsed_s": 19.5045,
+      "throughput_rps": 51.27,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 1000,
+        "min_ms": 171.001,
+        "median_ms": 439.1683,
+        "p95_ms": 870.9234,
+        "p99_ms": 1085.5557,
+        "max_ms": 1425.6424,
+        "mean_ms": 485.696
+      },
+      "gateway_overhead_stats": {
+        "count": 1000,
+        "min_ms": 79.3505,
+        "median_ms": 271.2687,
+        "p95_ms": 602.432,
+        "p99_ms": 812.8506,
+        "max_ms": 1274.8923,
+        "mean_ms": 296.3356
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 1,
+      "requests": 1000,
+      "concurrency": 25,
+      "warmup_excluded": 20,
+      "elapsed_s": 19.9351,
+      "throughput_rps": 50.16,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 1000,
+        "min_ms": 193.4921,
+        "median_ms": 473.8679,
+        "p95_ms": 881.0516,
+        "p99_ms": 1091.174,
+        "max_ms": 1196.2919,
+        "mean_ms": 496.1909
+      },
+      "gateway_overhead_stats": {
+        "count": 1000,
+        "min_ms": 37.9664,
+        "median_ms": 266.426,
+        "p95_ms": 604.0685,
+        "p99_ms": 863.5877,
+        "max_ms": 1102.172,
+        "mean_ms": 298.6514
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 2,
+      "requests": 1000,
+      "concurrency": 25,
+      "warmup_excluded": 20,
+      "elapsed_s": 22.2158,
+      "throughput_rps": 45.01,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 1000,
+        "min_ms": 109.7062,
+        "median_ms": 506.3741,
+        "p95_ms": 989.7002,
+        "p99_ms": 1221.6865,
+        "max_ms": 1681.389,
+        "mean_ms": 552.6716
+      },
+      "gateway_overhead_stats": {
+        "count": 1000,
+        "min_ms": 25.426,
+        "median_ms": 290.0614,
+        "p95_ms": 672.6176,
+        "p99_ms": 830.4852,
+        "max_ms": 1187.6862,
+        "mean_ms": 324.0793
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 3,
+      "requests": 1000,
+      "concurrency": 25,
+      "warmup_excluded": 20,
+      "elapsed_s": 20.0221,
+      "throughput_rps": 49.94,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 1000,
+        "min_ms": 201.4468,
+        "median_ms": 478.201,
+        "p95_ms": 825.6835,
+        "p99_ms": 1095.5313,
+        "max_ms": 1397.6176,
+        "mean_ms": 498.5168
+      },
+      "gateway_overhead_stats": {
+        "count": 1000,
+        "min_ms": 97.3669,
+        "median_ms": 276.7303,
+        "p95_ms": 593.5178,
+        "p99_ms": 815.0255,
+        "max_ms": 1213.0814,
+        "mean_ms": 298.8949
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 4,
+      "requests": 1000,
+      "concurrency": 25,
+      "warmup_excluded": 20,
+      "elapsed_s": 19.5909,
+      "throughput_rps": 51.04,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 1000,
+        "min_ms": 153.4824,
+        "median_ms": 439.3809,
+        "p95_ms": 868.0471,
+        "p99_ms": 1178.5081,
+        "max_ms": 1713.0834,
+        "mean_ms": 487.8047
+      },
+      "gateway_overhead_stats": {
+        "count": 1000,
+        "min_ms": 37.2936,
+        "median_ms": 271.5973,
+        "p95_ms": 624.2891,
+        "p99_ms": 923.3019,
+        "max_ms": 1598.352,
+        "mean_ms": 303.9149
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 0,
+      "requests": 100,
+      "concurrency": 25,
+      "warmup_excluded": 20,
+      "elapsed_s": 2.0659,
+      "throughput_rps": 48.41,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 100,
+        "min_ms": 105.4253,
+        "median_ms": 475.2695,
+        "p95_ms": 868.3699,
+        "p99_ms": 1014.2014,
+        "max_ms": 1369.5933,
+        "mean_ms": 486.4058
+      },
+      "gateway_overhead_stats": {
+        "count": 100,
+        "min_ms": 65.1267,
+        "median_ms": 292.1951,
+        "p95_ms": 614.2309,
+        "p99_ms": 812.3171,
+        "max_ms": 1204.4398,
+        "mean_ms": 314.0766
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 1,
+      "requests": 100,
+      "concurrency": 25,
+      "warmup_excluded": 20,
+      "elapsed_s": 1.898,
+      "throughput_rps": 52.69,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 100,
+        "min_ms": 111.8119,
+        "median_ms": 407.2539,
+        "p95_ms": 811.1333,
+        "p99_ms": 894.9604,
+        "max_ms": 902.7242,
+        "mean_ms": 446.4776
+      },
+      "gateway_overhead_stats": {
+        "count": 100,
+        "min_ms": 44.5677,
+        "median_ms": 265.493,
+        "p95_ms": 595.8831,
+        "p99_ms": 678.2605,
+        "max_ms": 753.3161,
+        "mean_ms": 285.1391
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 2,
+      "requests": 100,
+      "concurrency": 25,
+      "warmup_excluded": 20,
+      "elapsed_s": 2.0612,
+      "throughput_rps": 48.52,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 100,
+        "min_ms": 170.0787,
+        "median_ms": 485.5129,
+        "p95_ms": 875.7788,
+        "p99_ms": 1005.6328,
+        "max_ms": 1168.8048,
+        "mean_ms": 486.4437
+      },
+      "gateway_overhead_stats": {
+        "count": 100,
+        "min_ms": 77.7144,
+        "median_ms": 293.5965,
+        "p95_ms": 712.7672,
+        "p99_ms": 856.578,
+        "max_ms": 875.3197,
+        "mean_ms": 320.9909
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 3,
+      "requests": 100,
+      "concurrency": 25,
+      "warmup_excluded": 20,
+      "elapsed_s": 2.078,
+      "throughput_rps": 48.12,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 100,
+        "min_ms": 113.606,
+        "median_ms": 449.5443,
+        "p95_ms": 815.7013,
+        "p99_ms": 999.2905,
+        "max_ms": 1002.7234,
+        "mean_ms": 490.8086
+      },
+      "gateway_overhead_stats": {
+        "count": 100,
+        "min_ms": 81.0947,
+        "median_ms": 283.2529,
+        "p95_ms": 608.2278,
+        "p99_ms": 768.6993,
+        "max_ms": 864.5908,
+        "mean_ms": 312.8493
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 4,
+      "requests": 100,
+      "concurrency": 25,
+      "warmup_excluded": 20,
+      "elapsed_s": 1.8539,
+      "throughput_rps": 53.94,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 100,
+        "min_ms": 155.5578,
+        "median_ms": 399.9407,
+        "p95_ms": 793.9232,
+        "p99_ms": 1000.6125,
+        "max_ms": 1080.895,
+        "mean_ms": 437.5885
+      },
+      "gateway_overhead_stats": {
+        "count": 100,
+        "min_ms": 67.7226,
+        "median_ms": 220.0743,
+        "p95_ms": 515.3937,
+        "p99_ms": 618.1713,
+        "max_ms": 798.669,
+        "mean_ms": 261.6324
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 0,
+      "requests": 500,
+      "concurrency": 1,
+      "warmup_excluded": 20,
+      "elapsed_s": 9.0571,
+      "throughput_rps": 55.21,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 500,
+        "min_ms": 9.9064,
+        "median_ms": 16.2734,
+        "p95_ms": 27.5763,
+        "p99_ms": 69.6004,
+        "max_ms": 86.282,
+        "mean_ms": 18.0834
+      },
+      "gateway_overhead_stats": {
+        "count": 500,
+        "min_ms": 5.2829,
+        "median_ms": 9.2524,
+        "p95_ms": 17.5531,
+        "p99_ms": 63.1376,
+        "max_ms": 77.5667,
+        "mean_ms": 10.8489
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 1,
+      "requests": 500,
+      "concurrency": 1,
+      "warmup_excluded": 20,
+      "elapsed_s": 8.2195,
+      "throughput_rps": 60.83,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 500,
+        "min_ms": 9.5226,
+        "median_ms": 15.4063,
+        "p95_ms": 22.9472,
+        "p99_ms": 34.5112,
+        "max_ms": 85.9068,
+        "mean_ms": 16.4055
+      },
+      "gateway_overhead_stats": {
+        "count": 500,
+        "min_ms": 5.262,
+        "median_ms": 8.7538,
+        "p95_ms": 14.727,
+        "p99_ms": 19.7495,
+        "max_ms": 81.2876,
+        "mean_ms": 9.5996
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 2,
+      "requests": 500,
+      "concurrency": 1,
+      "warmup_excluded": 20,
+      "elapsed_s": 8.5198,
+      "throughput_rps": 58.69,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 500,
+        "min_ms": 9.3683,
+        "median_ms": 15.5457,
+        "p95_ms": 25.4223,
+        "p99_ms": 66.8789,
+        "max_ms": 86.3005,
+        "mean_ms": 17.009
+      },
+      "gateway_overhead_stats": {
+        "count": 500,
+        "min_ms": 5.4343,
+        "median_ms": 8.9249,
+        "p95_ms": 15.2423,
+        "p99_ms": 60.6812,
+        "max_ms": 77.6991,
+        "mean_ms": 10.097
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 3,
+      "requests": 500,
+      "concurrency": 1,
+      "warmup_excluded": 20,
+      "elapsed_s": 8.8321,
+      "throughput_rps": 56.61,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 500,
+        "min_ms": 9.025,
+        "median_ms": 15.8476,
+        "p95_ms": 27.9525,
+        "p99_ms": 67.456,
+        "max_ms": 88.989,
+        "mean_ms": 17.6299
+      },
+      "gateway_overhead_stats": {
+        "count": 500,
+        "min_ms": 5.2391,
+        "median_ms": 9.234,
+        "p95_ms": 17.1473,
+        "p99_ms": 60.545,
+        "max_ms": 81.8847,
+        "mean_ms": 10.6531
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 4,
+      "requests": 500,
+      "concurrency": 1,
+      "warmup_excluded": 20,
+      "elapsed_s": 13.9949,
+      "throughput_rps": 35.73,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 500,
+        "min_ms": 11.02,
+        "median_ms": 24.9419,
+        "p95_ms": 48.7059,
+        "p99_ms": 78.2667,
+        "max_ms": 100.544,
+        "mean_ms": 27.94
+      },
+      "gateway_overhead_stats": {
+        "count": 500,
+        "min_ms": 5.8366,
+        "median_ms": 14.135,
+        "p95_ms": 31.7327,
+        "p99_ms": 61.8188,
+        "max_ms": 84.7133,
+        "mean_ms": 16.6511
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 0,
+      "requests": 100,
+      "concurrency": 1,
+      "warmup_excluded": 20,
+      "elapsed_s": 2.7384,
+      "throughput_rps": 36.52,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 100,
+        "min_ms": 12.4709,
+        "median_ms": 21.0092,
+        "p95_ms": 71.4244,
+        "p99_ms": 88.6121,
+        "max_ms": 94.7817,
+        "mean_ms": 27.3378
+      },
+      "gateway_overhead_stats": {
+        "count": 100,
+        "min_ms": 6.8488,
+        "median_ms": 11.9764,
+        "p95_ms": 60.1418,
+        "p99_ms": 70.5542,
+        "max_ms": 86.4216,
+        "mean_ms": 17.3778
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 1,
+      "requests": 100,
+      "concurrency": 1,
+      "warmup_excluded": 20,
+      "elapsed_s": 2.0163,
+      "throughput_rps": 49.6,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 100,
+        "min_ms": 10.7409,
+        "median_ms": 17.9076,
+        "p95_ms": 34.3783,
+        "p99_ms": 40.443,
+        "max_ms": 60.9953,
+        "mean_ms": 20.1153
+      },
+      "gateway_overhead_stats": {
+        "count": 100,
+        "min_ms": 5.887,
+        "median_ms": 10.5385,
+        "p95_ms": 19.9908,
+        "p99_ms": 27.1072,
+        "max_ms": 27.318,
+        "mean_ms": 11.4018
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 2,
+      "requests": 100,
+      "concurrency": 1,
+      "warmup_excluded": 20,
+      "elapsed_s": 2.1761,
+      "throughput_rps": 45.95,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 100,
+        "min_ms": 11.8705,
+        "median_ms": 20.0526,
+        "p95_ms": 31.9246,
+        "p99_ms": 37.8878,
+        "max_ms": 38.6925,
+        "mean_ms": 21.7178
+      },
+      "gateway_overhead_stats": {
+        "count": 100,
+        "min_ms": 6.333,
+        "median_ms": 11.5911,
+        "p95_ms": 21.4287,
+        "p99_ms": 24.7429,
+        "max_ms": 28.9727,
+        "mean_ms": 12.5236
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 3,
+      "requests": 100,
+      "concurrency": 1,
+      "warmup_excluded": 20,
+      "elapsed_s": 2.1943,
+      "throughput_rps": 45.57,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 100,
+        "min_ms": 12.1348,
+        "median_ms": 21.5905,
+        "p95_ms": 31.7109,
+        "p99_ms": 40.2631,
+        "max_ms": 45.4433,
+        "mean_ms": 21.8973
+      },
+      "gateway_overhead_stats": {
+        "count": 100,
+        "min_ms": 6.4578,
+        "median_ms": 12.5472,
+        "p95_ms": 20.4513,
+        "p99_ms": 26.29,
+        "max_ms": 34.0458,
+        "mean_ms": 12.9445
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 4,
+      "requests": 100,
+      "concurrency": 1,
+      "warmup_excluded": 20,
+      "elapsed_s": 3.0576,
+      "throughput_rps": 32.71,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 100,
+        "min_ms": 14.4969,
+        "median_ms": 25.156,
+        "p95_ms": 75.2271,
+        "p99_ms": 90.3281,
+        "max_ms": 99.146,
+        "mean_ms": 30.5242
+      },
+      "gateway_overhead_stats": {
+        "count": 100,
+        "min_ms": 7.2558,
+        "median_ms": 13.9151,
+        "p95_ms": 64.985,
+        "p99_ms": 79.609,
+        "max_ms": 89.1317,
+        "mean_ms": 19.6155
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 0,
+      "requests": 100,
+      "concurrency": 5,
+      "warmup_excluded": 20,
+      "elapsed_s": 1.9235,
+      "throughput_rps": 51.99,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 100,
+        "min_ms": 35.1867,
+        "median_ms": 93.3128,
+        "p95_ms": 170.8742,
+        "p99_ms": 203.5572,
+        "max_ms": 207.0379,
+        "mean_ms": 95.5082
+      },
+      "gateway_overhead_stats": {
+        "count": 100,
+        "min_ms": 14.9439,
+        "median_ms": 65.7419,
+        "p95_ms": 90.9105,
+        "p99_ms": 120.9925,
+        "max_ms": 179.5,
+        "mean_ms": 54.6306
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 1,
+      "requests": 100,
+      "concurrency": 5,
+      "warmup_excluded": 20,
+      "elapsed_s": 1.6668,
+      "throughput_rps": 60.0,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 100,
+        "min_ms": 29.5511,
+        "median_ms": 88.5484,
+        "p95_ms": 105.4186,
+        "p99_ms": 115.9889,
+        "max_ms": 158.8133,
+        "mean_ms": 81.8515
+      },
+      "gateway_overhead_stats": {
+        "count": 100,
+        "min_ms": 15.0315,
+        "median_ms": 62.8727,
+        "p95_ms": 81.2892,
+        "p99_ms": 92.2171,
+        "max_ms": 93.0752,
+        "mean_ms": 49.5697
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 2,
+      "requests": 100,
+      "concurrency": 5,
+      "warmup_excluded": 20,
+      "elapsed_s": 1.688,
+      "throughput_rps": 59.24,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 100,
+        "min_ms": 29.9573,
+        "median_ms": 90.5325,
+        "p95_ms": 102.716,
+        "p99_ms": 155.5011,
+        "max_ms": 165.0322,
+        "mean_ms": 82.4182
+      },
+      "gateway_overhead_stats": {
+        "count": 100,
+        "min_ms": 13.7924,
+        "median_ms": 30.5535,
+        "p95_ms": 82.1062,
+        "p99_ms": 85.1899,
+        "max_ms": 88.7404,
+        "mean_ms": 45.789
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 3,
+      "requests": 100,
+      "concurrency": 5,
+      "warmup_excluded": 20,
+      "elapsed_s": 1.6961,
+      "throughput_rps": 58.96,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 100,
+        "min_ms": 27.9732,
+        "median_ms": 86.3515,
+        "p95_ms": 123.8326,
+        "p99_ms": 162.6294,
+        "max_ms": 165.7629,
+        "mean_ms": 82.7805
+      },
+      "gateway_overhead_stats": {
+        "count": 100,
+        "min_ms": 12.2644,
+        "median_ms": 66.1083,
+        "p95_ms": 90.6086,
+        "p99_ms": 103.1201,
+        "max_ms": 105.5456,
+        "mean_ms": 50.8239
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 4,
+      "requests": 100,
+      "concurrency": 5,
+      "warmup_excluded": 20,
+      "elapsed_s": 1.5988,
+      "throughput_rps": 62.55,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 100,
+        "min_ms": 29.0291,
+        "median_ms": 87.8602,
+        "p95_ms": 102.96,
+        "p99_ms": 111.2237,
+        "max_ms": 158.6208,
+        "mean_ms": 79.5351
+      },
+      "gateway_overhead_stats": {
+        "count": 100,
+        "min_ms": 12.6523,
+        "median_ms": 27.0225,
+        "p95_ms": 81.4789,
+        "p99_ms": 83.3161,
+        "max_ms": 88.423,
+        "mean_ms": 44.5006
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 0,
+      "requests": 1000,
+      "concurrency": 10,
+      "warmup_excluded": 20,
+      "elapsed_s": 19.6567,
+      "throughput_rps": 50.87,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 1000,
+        "min_ms": 43.526,
+        "median_ms": 190.3496,
+        "p95_ms": 305.3857,
+        "p99_ms": 387.4208,
+        "max_ms": 567.8788,
+        "mean_ms": 195.9015
+      },
+      "gateway_overhead_stats": {
+        "count": 1000,
+        "min_ms": 24.6111,
+        "median_ms": 102.8505,
+        "p95_ms": 202.182,
+        "p99_ms": 290.7719,
+        "max_ms": 478.6954,
+        "mean_ms": 117.0193
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 1,
+      "requests": 1000,
+      "concurrency": 10,
+      "warmup_excluded": 20,
+      "elapsed_s": 17.99,
+      "throughput_rps": 55.59,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 1000,
+        "min_ms": 85.3957,
+        "median_ms": 181.8209,
+        "p95_ms": 282.8144,
+        "p99_ms": 319.3117,
+        "max_ms": 573.9518,
+        "mean_ms": 179.7371
+      },
+      "gateway_overhead_stats": {
+        "count": 1000,
+        "min_ms": 21.194,
+        "median_ms": 99.4555,
+        "p95_ms": 192.3806,
+        "p99_ms": 275.6371,
+        "max_ms": 483.6944,
+        "mean_ms": 108.486
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 2,
+      "requests": 1000,
+      "concurrency": 10,
+      "warmup_excluded": 20,
+      "elapsed_s": 17.0106,
+      "throughput_rps": 58.79,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 1000,
+        "min_ms": 86.7467,
+        "median_ms": 173.0209,
+        "p95_ms": 275.5315,
+        "p99_ms": 363.2396,
+        "max_ms": 586.8703,
+        "mean_ms": 169.9075
+      },
+      "gateway_overhead_stats": {
+        "count": 1000,
+        "min_ms": 24.3281,
+        "median_ms": 96.1612,
+        "p95_ms": 184.5267,
+        "p99_ms": 224.7108,
+        "max_ms": 473.4758,
+        "mean_ms": 100.2651
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 3,
+      "requests": 1000,
+      "concurrency": 10,
+      "warmup_excluded": 20,
+      "elapsed_s": 17.5145,
+      "throughput_rps": 57.1,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 1000,
+        "min_ms": 30.7499,
+        "median_ms": 178.2089,
+        "p95_ms": 284.4609,
+        "p99_ms": 392.4152,
+        "max_ms": 566.6579,
+        "mean_ms": 174.9375
+      },
+      "gateway_overhead_stats": {
+        "count": 1000,
+        "min_ms": 19.2571,
+        "median_ms": 97.7083,
+        "p95_ms": 190.0692,
+        "p99_ms": 261.3105,
+        "max_ms": 417.2971,
+        "mean_ms": 104.4766
+      }
+    },
+    {
+      "mode": "rfc7662_introspect",
+      "rep": 4,
+      "requests": 1000,
+      "concurrency": 10,
+      "warmup_excluded": 20,
+      "elapsed_s": 18.1678,
+      "throughput_rps": 55.04,
+      "errors": 0,
+      "error_rate": 0.0,
+      "client_rtt_stats": {
+        "count": 1000,
+        "min_ms": 96.6052,
+        "median_ms": 181.6626,
+        "p95_ms": 289.148,
+        "p99_ms": 386.633,
+        "max_ms": 495.3636,
+        "mean_ms": 181.2292
+      },
+      "gateway_overhead_stats": {
+        "count": 1000,
+        "min_ms": 25.5819,
+        "median_ms": 99.2041,
+        "p95_ms": 192.1763,
+        "p99_ms": 282.1154,
+        "max_ms": 309.5953,
+        "mean_ms": 107.5867
+      }
+    }
+  ],
+  "timestamp_ns": 1797058545719695848
+}

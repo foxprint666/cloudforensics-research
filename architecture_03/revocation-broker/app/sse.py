@@ -20,10 +20,13 @@ def format_sse_event(event: CAEPStreamEvent) -> str:
     )
 
 
-def format_sse_heartbeat(server_time_ns: int | None = None) -> str:
+def format_sse_heartbeat(
+    server_time_ns: int | None = None,
+    head_seq: int = 0,
+) -> str:
     """Format an SSE heartbeat frame."""
     ts = server_time_ns if server_time_ns is not None else time.time_ns()
-    payload = json.dumps({"type": "HEARTBEAT", "server_time_ns": ts})
+    payload = json.dumps({"type": "HEARTBEAT", "head_seq": head_seq, "server_time_ns": ts})
     return f"event: heartbeat\ndata: {payload}\n\n"
 
 
@@ -33,10 +36,15 @@ class SSEBroadcaster:
     def __init__(self, max_queue_size: int = 1024) -> None:
         self._subscribers: set[asyncio.Queue[CAEPStreamEvent]] = set()
         self._max_queue_size = max_queue_size
+        self._head_seq: int = 0
 
     @property
     def subscriber_count(self) -> int:
         return len(self._subscribers)
+
+    @property
+    def head_seq(self) -> int:
+        return self._head_seq
 
     @asynccontextmanager
     async def subscribe(self) -> AsyncIterator[asyncio.Queue[CAEPStreamEvent]]:
@@ -49,6 +57,8 @@ class SSEBroadcaster:
 
     async def publish(self, event: CAEPStreamEvent) -> int:
         """Broadcast an event to all connected subscribers. Returns delivered count."""
+        if event.seq > self._head_seq:
+            self._head_seq = event.seq
         delivered = 0
         for queue in list(self._subscribers):
             if queue.full():

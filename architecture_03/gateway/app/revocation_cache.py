@@ -19,12 +19,58 @@ class RevocationFilterCache:
 
     revoked_jtis: set[str] = field(default_factory=set)
     revoked_delegation_ids: set[str] = field(default_factory=set)
+    _jti_expirations: dict[str, int] = field(default_factory=dict)
+    _delegation_expirations: dict[str, int] = field(default_factory=dict)
+    max_entries: int = 100_000
     head_seq: int = 0
     last_sync_ns: int = 0
     t2_received_ns: int = 0
     t3_updated_ns: int = 0
     sse_connected: bool = False
     initialized: bool = False
+
+    def prune_expired(self, *, now_epoch_s: int | None = None) -> int:
+        """Remove expired JTIs and delegation IDs whose expiration is known.
+
+        If the cache still exceeds `max_entries` after pruning expired entries,
+        evict oldest-tracked entries to keep memory bounded.
+        """
+        now = now_epoch_s if now_epoch_s is not None else int(time.time())
+        removed = 0
+
+        expired_jtis = [jti for jti, exp in self._jti_expirations.items() if exp <= now]
+        for jti in expired_jtis:
+            self._jti_expirations.pop(jti, None)
+            if jti in self.revoked_jtis:
+                self.revoked_jtis.discard(jti)
+                removed += 1
+
+        expired_dels = [
+            del_id for del_id, exp in self._delegation_expirations.items() if exp <= now
+        ]
+        for del_id in expired_dels:
+            self._delegation_expirations.pop(del_id, None)
+            self.revoked_delegation_ids.discard(del_id)
+
+        if len(self.revoked_jtis) > self.max_entries:
+            excess = len(self.revoked_jtis) - self.max_entries
+            for jti in list(self._jti_expirations)[:excess]:
+                self._jti_expirations.pop(jti, None)
+                self.revoked_jtis.discard(jti)
+                removed += 1
+            while len(self.revoked_jtis) > self.max_entries:
+                self.revoked_jtis.pop()
+                removed += 1
+
+        if len(self.revoked_delegation_ids) > self.max_entries:
+            excess = len(self.revoked_delegation_ids) - self.max_entries
+            for del_id in list(self._delegation_expirations)[:excess]:
+                self._delegation_expirations.pop(del_id, None)
+                self.revoked_delegation_ids.discard(del_id)
+            while len(self.revoked_delegation_ids) > self.max_entries:
+                self.revoked_delegation_ids.pop()
+
+        return removed
 
     def apply_snapshot(self, frame: GatewayDeltaSync, *, t2_ns: int | None = None) -> None:
         """Replace/merge filter state from a full SNAPSHOT frame."""
@@ -34,6 +80,13 @@ class RevocationFilterCache:
 
         self.revoked_jtis = new_jtis
         self.revoked_delegation_ids = new_delegations
+        self._jti_expirations = {
+            entry.token_jti: entry.expires_at_epoch_s for entry in frame.entries
+        }
+        self._delegation_expirations = {
+            str(entry.delegation_id): entry.expires_at_epoch_s for entry in frame.entries
+        }
+        self.prune_expired()
         self.head_seq = frame.seq
         t3 = time.time_ns()
         self.t2_received_ns = t2
@@ -53,6 +106,9 @@ class RevocationFilterCache:
         t2 = t2_ns if t2_ns is not None else time.time_ns()
         self.revoked_jtis = set(revoked_jtis)
         self.revoked_delegation_ids = {str(d) for d in revoked_delegation_ids}
+        self._jti_expirations.clear()
+        self._delegation_expirations.clear()
+        self.prune_expired()
         self.head_seq = head_seq
         t3 = time.time_ns()
         self.t2_received_ns = t2
@@ -83,6 +139,7 @@ class RevocationFilterCache:
 
         self.revoked_jtis.update(revoked_jtis)
         self.revoked_delegation_ids.update(str(d) for d in revoked_delegation_ids)
+        self.prune_expired()
         t3 = time.time_ns()
         self.head_seq = seq
         self.t2_received_ns = t2
@@ -105,12 +162,12 @@ class RevocationFilterCache:
             return False
 
         if frame.frame_type == FilterFrameType.HEARTBEAT:
-            now_ns = time.time_ns()
-            self.t2_received_ns = t2
-            self.last_sync_ns = now_ns
             if frame.seq > self.head_seq:
                 # Heartbeat advertised a newer seq than we have -> gap detected
                 return True
+            now_ns = time.time_ns()
+            self.t2_received_ns = t2
+            self.last_sync_ns = now_ns
             return False
 
         # DELTA frame
@@ -127,6 +184,9 @@ class RevocationFilterCache:
         for entry in frame.entries:
             self.revoked_jtis.add(entry.token_jti)
             self.revoked_delegation_ids.add(str(entry.delegation_id))
+            self._jti_expirations[entry.token_jti] = entry.expires_at_epoch_s
+            self._delegation_expirations[str(entry.delegation_id)] = entry.expires_at_epoch_s
+        self.prune_expired()
 
         t3 = time.time_ns()
         self.head_seq = frame.seq

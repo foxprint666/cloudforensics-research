@@ -135,3 +135,71 @@ async def test_descendants_dag_traversal(client: httpx.AsyncClient) -> None:
     }
 
     assert (await client.get(f"/api/v1/delegations/{uuid4()}/descendants")).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_check_delegation_endpoint(
+    client: httpx.AsyncClient, fake_repo, test_settings
+) -> None:
+    d1 = make_delegation_payload(child_identity="check-worker")
+    create_resp = await client.post("/api/v1/delegations", json=d1)
+    assert create_resp.status_code == 201
+
+    # Missing params -> 422
+    r_empty = await client.get("/api/v1/delegations/check")
+    assert r_empty.status_code == 422
+
+    # Auth required
+    r_no_auth = await client.get(
+        "/api/v1/delegations/check",
+        params={"jti": d1["token_jti"]},
+        headers={"X-Broker-Admin-Key": ""},
+    )
+    assert r_no_auth.status_code == 401
+
+    # Active by jti + delegation_id
+    r_active = await client.get(
+        "/api/v1/delegations/check",
+        params={"jti": d1["token_jti"], "delegation_id": d1["delegation_id"]},
+    )
+    assert r_active.status_code == 200
+    assert r_active.json() == {
+        "revoked": False,
+        "status": "ACTIVE",
+        "delegation_id": d1["delegation_id"],
+    }
+
+    # Unknown jti -> not revoked, null status/delegation_id
+    r_unknown = await client.get(
+        "/api/v1/delegations/check",
+        params={"jti": "jti-does-not-exist"},
+    )
+    assert r_unknown.status_code == 200
+    assert r_unknown.json() == {
+        "revoked": False,
+        "status": None,
+        "delegation_id": None,
+    }
+
+    # Revoke and re-check
+    rev_resp = await client.post(
+        "/api/v1/revocations/branch",
+        json={
+            "target_jti": d1["token_jti"],
+            "reason": "manual_incident_response",
+            "initiated_by": "analyst",
+            "correlation_id": "corr-check-1",
+        },
+    )
+    assert rev_resp.status_code == 200
+
+    r_revoked = await client.get(
+        "/api/v1/delegations/check",
+        params={"jti": d1["token_jti"]},
+    )
+    assert r_revoked.status_code == 200
+    assert r_revoked.json() == {
+        "revoked": True,
+        "status": "REVOKED",
+        "delegation_id": d1["delegation_id"],
+    }

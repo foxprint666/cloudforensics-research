@@ -41,6 +41,8 @@ class GatewaySettings:
     max_staleness_ms: int
     jwks_cache_ttl_sec: int
     broker_check_in_introspect: bool
+    broker_admin_key: str = ""
+    sse_heartbeat_sec: float = 2.0
 
     @classmethod
     def from_env(cls) -> GatewaySettings:
@@ -62,6 +64,15 @@ class GatewaySettings:
             "BROKER_BASE_URL",
             broker_sse.split("/api/")[0] if "/api/" in broker_sse else "http://revocation-broker:8001",
         )
+        raw_secrets = os.getenv("GATEWAY_INTERNAL_SECRETS", "")
+        parsed_secrets = [item.strip() for item in raw_secrets.split(",") if item.strip()]
+        gateway_secret = (os.getenv("GATEWAY_SECRET") or "").strip() or (
+            parsed_secrets[0] if parsed_secrets else ""
+        )
+        if not gateway_secret:
+            raise RuntimeError(
+                "GATEWAY_SECRET or GATEWAY_INTERNAL_SECRETS must be configured"
+            )
         return cls(
             app_env=os.getenv("APP_ENV", "local-lab"),
             log_level=os.getenv("LOG_LEVEL", "INFO").upper(),
@@ -84,9 +95,11 @@ class GatewaySettings:
                 "BROKER_SNAPSHOT_URL", "http://revocation-broker:8001/api/v1/filter/snapshot"
             ),
             upstream_mcp_url=os.getenv("UPSTREAM_MCP_URL", "http://mock-mcp-server:8003"),
-            gateway_secret=os.getenv("GATEWAY_SECRET", "arch03-gateway-internal-secret"),
+            gateway_secret=gateway_secret,
             max_staleness_ms=int(os.getenv("MAX_STALENESS_MS", "5000")),
             jwks_cache_ttl_sec=int(os.getenv("JWKS_CACHE_TTL_SEC", "300")),
             broker_check_in_introspect=os.getenv("BROKER_CHECK_IN_INTROSPECT", "true").lower()
             in ("1", "true", "yes"),
+            broker_admin_key=os.getenv("BROKER_ADMIN_KEY", "").strip(),
+            sse_heartbeat_sec=float(os.getenv("SSE_HEARTBEAT_SEC", "2.0")),
         )

@@ -45,9 +45,20 @@ class HealthResponse(BaseModel):
     postgres: str | None = None
 
 
+class DelegationCheckResponse(BaseModel):
+    """Point-in-time revocation check response for a JTI and/or delegation_id."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    revoked: bool
+    status: str | None = None
+    delegation_id: str | None = None
+
+
 __all__ = [
     "CAEPStreamEvent",
     "CAEPStreamEventType",
+    "DelegationCheckResponse",
     "DelegationCreateRequest",
     "DelegationRecord",
     "DelegationStatus",

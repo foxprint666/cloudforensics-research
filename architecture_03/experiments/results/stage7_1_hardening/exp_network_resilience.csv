@@ -1,0 +1,7 @@
+condition,mechanism,requests,errors,p50_ms,p95_ms,p99_ms
+latency_50ms,async_fault_proxy,30,0,123.216,125.9738,184.6011
+latency_100ms,async_fault_proxy,30,0,217.4634,234.3435,301.3348
+latency_250ms,async_fault_proxy,30,0,526.7704,533.0944,707.6114
+latency_500ms,async_fault_proxy,30,0,1024.3964,1036.0894,1393.3378
+packet_loss_1pct,async_fault_proxy,30,0,10.1303,14.3825,18.6603
+packet_loss_5pct,async_fault_proxy,30,0,12.1643,17.0952,18.2183

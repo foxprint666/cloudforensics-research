@@ -1,0 +1,27 @@
+{
+  "mode": "rfc7662_introspect",
+  "requests": 200,
+  "concurrency": 10,
+  "elapsed_s": 2.4471,
+  "throughput_rps": 81.73,
+  "errors": 0,
+  "client_rtt_stats": {
+    "count": 200,
+    "min_ms": 39.6342,
+    "median_ms": 108.3794,
+    "p95_ms": 182.0851,
+    "p99_ms": 227.1874,
+    "max_ms": 281.0202,
+    "mean_ms": 121.132
+  },
+  "gateway_overhead_stats": {
+    "count": 200,
+    "min_ms": 22.2406,
+    "median_ms": 82.9255,
+    "p95_ms": 118.4211,
+    "p99_ms": 152.6427,
+    "max_ms": 196.0103,
+    "mean_ms": 76.5271
+  },
+  "timestamp_ns": 1796657891230824502
+}

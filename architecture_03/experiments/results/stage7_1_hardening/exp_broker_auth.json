@@ -1,0 +1,62 @@
+{
+  "experiment": "wp_f_broker_auth",
+  "admin_key_configured": true,
+  "passed": true,
+  "checks": [
+    {
+      "check": "create_delegation_missing_key",
+      "http_status": 401,
+      "expected": "401/403",
+      "passed": true
+    },
+    {
+      "check": "create_delegation_invalid_key",
+      "http_status": 403,
+      "expected": "401/403",
+      "passed": true
+    },
+    {
+      "check": "create_delegation_valid_key",
+      "http_status": 201,
+      "expected": "200/201",
+      "passed": true
+    },
+    {
+      "check": "get_delegation_missing_key",
+      "http_status": 401,
+      "expected": "401/403",
+      "passed": true
+    },
+    {
+      "check": "get_delegation_invalid_key",
+      "http_status": 403,
+      "expected": "401/403",
+      "passed": true
+    },
+    {
+      "check": "get_delegation_valid_key",
+      "http_status": 200,
+      "expected": "200",
+      "passed": true
+    },
+    {
+      "check": "revoke_branch_missing_key",
+      "http_status": 401,
+      "expected": "401/403",
+      "passed": true
+    },
+    {
+      "check": "revoke_branch_invalid_key",
+      "http_status": 403,
+      "expected": "401/403",
+      "passed": true
+    },
+    {
+      "check": "revoke_branch_valid_key",
+      "http_status": 200,
+      "expected": "200",
+      "passed": true
+    }
+  ],
+  "timestamp_ns": 1797056643238126901
+}
