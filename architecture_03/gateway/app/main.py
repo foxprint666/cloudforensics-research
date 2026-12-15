@@ -108,6 +108,7 @@ def create_app(
             http_client=http_client,
             sse_url=cfg.broker_sse_url,
             snapshot_url=cfg.broker_snapshot_url,
+            sse_heartbeat_sec=cfg.sse_heartbeat_sec,
         )
         app.state.http_client = http_client
         app.state.jwks_client = jwks_client
@@ -240,11 +241,25 @@ def create_app(
                 t_start_mono_ns=t_start_mono_ns,
             )
 
-        effective_delegation_id = (
-            claims.delegation_id
-            or x_delegation_id
-            or (str(payload.delegation_id) if payload.delegation_id else None)
-        )
+        x_del_clean = x_delegation_id.strip() if x_delegation_id else None
+        x_del_clean = x_del_clean or None
+        body_del_clean = str(payload.delegation_id) if payload.delegation_id else None
+
+        if claims.delegation_id:
+            if (x_del_clean and x_del_clean != claims.delegation_id) or (
+                body_del_clean and body_del_clean != claims.delegation_id
+            ):
+                return _deny_response(
+                    correlation_id=payload.correlation_id,
+                    tool_name=payload.tool_name,
+                    mode=cfg.enforcement_mode,
+                    decision=EnforcementDecision.DENY_INVALID,
+                    http_status=401,
+                    error="delegation_id_mismatch",
+                    t_start_mono_ns=t_start_mono_ns,
+                )
+
+        effective_delegation_id = claims.delegation_id or x_del_clean or body_del_clean
 
         # 3. Mode-specific revocation enforcement
         if cfg.enforcement_mode == EnforcementMode.BROKER_SSE:
@@ -279,12 +294,13 @@ def create_app(
             )
             if denied is not None:
                 decision, reason = denied
+                deny_status = 503 if decision == EnforcementDecision.FAIL_CLOSED_503 else 401
                 return _deny_response(
                     correlation_id=payload.correlation_id,
                     tool_name=payload.tool_name,
                     mode=cfg.enforcement_mode,
                     decision=decision,
-                    http_status=401,
+                    http_status=deny_status,
                     error=reason,
                     t_start_mono_ns=t_start_mono_ns,
                 )
@@ -392,18 +408,24 @@ async def _enforce_rfc7662(
             params: dict[str, str] = {"jti": claims.jti}
             if delegation_id:
                 params["delegation_id"] = delegation_id
+            broker_headers: dict[str, str] = {}
+            if cfg.broker_admin_key:
+                broker_headers["X-Broker-Admin-Key"] = cfg.broker_admin_key
             broker_resp = await http_client.get(
                 f"{cfg.broker_base_url.rstrip('/')}/api/v1/delegations/check",
                 params=params,
+                headers=broker_headers,
                 timeout=5.0,
             )
-            if broker_resp.status_code == 200:
-                data = broker_resp.json()
-                if data.get("revoked") is True or data.get("status") == "REVOKED":
-                    return (EnforcementDecision.DENY_REVOKED, "delegation_branch_revoked")
-        except httpx.HTTPError:
-            # If broker check endpoint is not reachable, rely on RFC 7662 active flag
-            pass
+            broker_resp.raise_for_status()
+            data = broker_resp.json()
+            if data.get("revoked") is True or data.get("status") == "REVOKED":
+                return (EnforcementDecision.DENY_REVOKED, "delegation_branch_revoked")
+        except (httpx.HTTPError, ValueError) as exc:
+            return (
+                EnforcementDecision.FAIL_CLOSED_503,
+                f"broker_check_failed:{type(exc).__name__}",
+            )
 
     return None
 

@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 
 from app.models import (
     CAEPStreamEvent,
+    DelegationCheckResponse,
     DelegationCreateRequest,
     DelegationRecord,
     DelegationStatus,
@@ -56,7 +57,7 @@ class FakeBrokerRepository:
                 )
 
             if req.parent_delegation_id is None:
-                root_id = req.root_delegation_id or req.delegation_id
+                root_id = req.delegation_id
             else:
                 parent = self.delegations.get(req.parent_delegation_id)
                 if parent is None:
@@ -67,7 +68,7 @@ class FakeBrokerRepository:
                     raise ParentDelegationRevokedError(
                         f"Parent delegation {req.parent_delegation_id} is already REVOKED"
                     )
-                root_id = req.root_delegation_id or parent.root_delegation_id
+                root_id = parent.root_delegation_id
 
             record = DelegationRecord(
                 delegation_id=req.delegation_id,
@@ -98,6 +99,35 @@ class FakeBrokerRepository:
         if rec is None:
             raise DelegationNotFoundError(f"Delegation {delegation_id} not found")
         return rec
+
+    async def check_delegation(
+        self, *, jti: str | None = None, delegation_id: UUID | None = None
+    ) -> DelegationCheckResponse:
+        matches: list[DelegationRecord] = []
+        if jti is not None and jti in self.jti_index:
+            matches.append(self.delegations[self.jti_index[jti]])
+        if delegation_id is not None and delegation_id in self.delegations:
+            rec = self.delegations[delegation_id]
+            if rec not in matches:
+                matches.append(rec)
+
+        if not matches:
+            return DelegationCheckResponse(revoked=False, status=None, delegation_id=None)
+
+        for rec in matches:
+            if rec.status == DelegationStatus.REVOKED:
+                return DelegationCheckResponse(
+                    revoked=True,
+                    status=rec.status.value,
+                    delegation_id=str(rec.delegation_id),
+                )
+
+        chosen = matches[0]
+        return DelegationCheckResponse(
+            revoked=False,
+            status=chosen.status.value,
+            delegation_id=str(chosen.delegation_id),
+        )
 
     def _collect_subtree(self, target_id: UUID, include_self: bool) -> list[DelegationRecord]:
         children_by_parent: dict[UUID | None, list[DelegationRecord]] = {}
@@ -165,7 +195,7 @@ class FakeBrokerRepository:
                 return (
                     RevokeBranchResponse(
                         event_id=uuid4(),
-                        seq=max(len(self.events), 1),
+                        seq=len(self.events),
                         root_delegation_id=target.root_delegation_id,
                         target_delegation_id=target_id,
                         revoked_delegation_ids=all_ids,

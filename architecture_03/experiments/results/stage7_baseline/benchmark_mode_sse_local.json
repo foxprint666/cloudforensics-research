@@ -1,0 +1,27 @@
+{
+  "mode": "sse_local",
+  "requests": 200,
+  "concurrency": 10,
+  "elapsed_s": 0.8493,
+  "throughput_rps": 235.5,
+  "errors": 0,
+  "client_rtt_stats": {
+    "count": 200,
+    "min_ms": 8.7242,
+    "median_ms": 27.1023,
+    "p95_ms": 94.7872,
+    "p99_ms": 159.5584,
+    "max_ms": 227.4509,
+    "mean_ms": 42.029
+  },
+  "gateway_overhead_stats": {
+    "count": 200,
+    "min_ms": 0.1285,
+    "median_ms": 0.1788,
+    "p95_ms": 0.2652,
+    "p99_ms": 0.4335,
+    "max_ms": 0.5396,
+    "mean_ms": 0.1911
+  },
+  "timestamp_ns": 1796657878477286128
+}

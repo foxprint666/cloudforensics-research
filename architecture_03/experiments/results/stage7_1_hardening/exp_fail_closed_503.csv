@@ -1,0 +1,5 @@
+scenario,actor,http_status,passed
+A_normal_operation,agent-d,200,True
+B_broker_disconnected_fail_closed_503,agent-d,503,True
+C_restore_and_verify_recovery,agent-c,401,True
+D_revoke_while_disconnected_then_restore,agent-b,401,True

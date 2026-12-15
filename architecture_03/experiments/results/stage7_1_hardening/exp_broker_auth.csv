@@ -1,0 +1,10 @@
+check,http_status,expected,passed
+create_delegation_missing_key,401,401/403,True
+create_delegation_invalid_key,403,401/403,True
+create_delegation_valid_key,201,200/201,True
+get_delegation_missing_key,401,401/403,True
+get_delegation_invalid_key,403,401/403,True
+get_delegation_valid_key,200,200,True
+revoke_branch_missing_key,401,401/403,True
+revoke_branch_invalid_key,403,401/403,True
+revoke_branch_valid_key,200,200,True

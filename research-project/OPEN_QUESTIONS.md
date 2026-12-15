@@ -1,13 +1,13 @@
 # Open Questions
 
-Unresolved technical, design, and legal questions updated with **Stage 7 (Architecture 03 PoC)** empirical results and independent review findings (`#149`, `#150`, `#151`).
+Unresolved technical, design, and legal questions updated with **Stage 7.1** hardening & revalidation outcomes (`07_1_hardening/`).
 
-## Architecture 03: Machine Accounts, OAuth & AI Agents *(Stage 7 PoC Verified)*
-- **OQ-03.3 (`Answered Locally — Stage 7`)**: On the local WSL2 Compose lab, the lineage-indexed broker + SSE MCP gateway achieved `L_prop` p50 `16.0 ms` / p99 `38.3 ms` (`0/50` failures), `0%` sibling disruption (`0/243`), `0/100` mint-vs-revoke race leaks (via root-row `FOR UPDATE`), and `0.43 ms` p99 vs. `152.6 ms` p99 RFC 7662 (`352.12x` speedup).
-  - *Remaining External Scope*: Multi-region WAN jitter sweeps (`50–250 ms`), full RFC 8935/8936 CAEP/SSF federation, and unmediated third-party SaaS/MCP servers (where stateless JWTs remain valid until `exp`).
-- **OQ-03.1 / OQ-03.2 (`Unresolved Hardening`)**: Stage 7 extracted `cnf.jkt` but left HTTP `DPoP` proof header validation (`dpop.bound.access.tokens=false`) and Keycloak Event Listener SPI unregistered-exchange interception for future hardening; `JA4T`/ASN/API n-gram fusion remains deferred.
+## Architecture 03: Machine Accounts, OAuth & AI Agents *(Stage 7.1 Complete)*
+- **OQ-03.3 (`Validated in Isolated Local Lab — Stage 7.1`)**: Revalidated across `6,400` race trials (`0` post-sync leaks, `0.0468%` 95% Clopper-Pearson upper bound), fail-closed `503` (`4/4`), network fault injection (`0.0%` errors), and fair RFC 7662 comparison (`error_rate_mean == 0.0`, `9.09x–821.30x` gateway p99 speedup, `0.85x–2.86x` client RTT p99 speedup).
+  - *Remaining Multi-Host / WAN Questions*: Kernel `tc netem` multi-region WAN jitter performance, full RFC 8935/8936 JWS-signed CAEP SET federation, and unmediated third-party SaaS/MCP bypass.
+- **OQ-03.1 / OQ-03.2 (`Needs Further Hardening`)**: Runtime RFC 9449 DPoP HTTP proof verification (`SEC-02`), mTLS/SPIFFE replacing `X-Gateway-Secret`, and Keycloak Event Listener SPI unregistered-exchange interception remain open for production hardening; `JA4T`/ASN/API n-gram fusion remains deferred.
 
-## Architecture 02: Multi-Cloud & SaaS Telemetry *(`Paused for User Review before Arch 02`)*
+## Architecture 02: Multi-Cloud & SaaS Telemetry *(`Paused for User Review before Arch 02 / Stage 8`)*
 - **OQ-02.1 / OQ-02.2 / OQ-02.3**: Validation of $\ge 70\%$ hot-byte savings with `0.0%` causal-pivot loss (`OQ-02.3`), `opa eval` `unmapped` drift gating (`OQ-02.1`), and `100%/50%/25%/0%` anchor-ablation hybrid stitching (`OQ-02.2`) in the 2-profile Compose lab.
 
 ## Architecture 04, 05 & 01 *(Deferred / Research Only)*

@@ -2,21 +2,15 @@
 
 Architecture Decision Records (ADRs) for the **Next-Generation Cloud Forensics Architectures** R&D initiative.
 
-## TD-001 to TD-009 (Stages 0–6)
-- **TD-001**: Open-Source-First & Single-Developer Scope.
-- **TD-002**: Modular 5-Architecture Decomposition with Unified Primitives.
-- **TD-003**: Strict Separation of Cryptographic Integrity and Legal Admissibility (`TAMPER_EVIDENCE_ONLY_NOT_AUTOMATIC_ADMISSIBILITY`).
-- **TD-004**: Stage 3 Per-Architecture Scope Decisions (Narrow Arch 01/03/05, Retain/Reframe Arch 02, Redesign Arch 04).
-- **TD-005**: Selection of Arch 03 Component 4 (`OQ-03.3`) as Strongest Independent Research Prototype Candidate.
-- **TD-006**: Composable Sidecar & Shared-Contract Platform Architecture.
-- **TD-007**: Stage 4 Technology Stack (`TDR-01`–`TDR-10`) & Priority 1/2/3 Ordering.
-- **TD-008**: Stage 5 Workstation Guardrails (Python `3.12` `uv` pinning, `.wslconfig` RAM caps) & Empirical Build Prioritization (`Arch 03` `BUILD NOW`, `Arch 02` 2nd).
-- **TD-009**: Stage 6 Local Lab Baseline (`.wslconfig` `6GB/3GB`, `Python 3.12.13`, `arch03.compose.yaml` `2,944 MiB` limits, 5-milestone protocol).
+## TD-001 to TD-010 (Stages 0–7)
+- **TD-001–TD-003**: Open-source/single-dev scope; 5-architecture decomposition; strict separation of cryptographic integrity vs. legal admissibility.
+- **TD-004–TD-007**: Stage 3 Retain/Narrow/Redesign decisions; Arch 03 (`OQ-03.3`) primary prototype; Composable Sidecar & Shared-Contract platform; `TDR-01`–`TDR-10`.
+- **TD-008–TD-009**: Stage 5/6 workstation guardrails (`.wslconfig` `6GB/3GB`, `Python 3.12.13` `uv`, `Arch 03` `BUILD NOW` 1st at `8.75/10`).
+- **TD-010**: Root-row `FOR UPDATE` serialization fixing `9/100` mint-vs-revoke race to `0/100` (`stage7_baseline/`).
 
-## TD-010: Architecture 03 PoC Serialization & Local-Lab Empirical Baseline (Stage 7)
-- **Status**: Accepted (Stage 7 — `07_prototype/architecture_03/`, `architecture_03/experiments/results/`)
-- **Context**: Live 100-trial concurrency testing of `create_delegation` vs. `revoke_branch` uncovered a `9/100` mint-vs-revoke race leak under concurrent PostgreSQL transactions.
+## TD-011: Stage 7.1 Hardening Remediation & Strategic Verdict (`07_1_hardening/`)
+- **Status**: Accepted (Stage 7.1 — `stage7_1_executive_summary.md`, `#207`)
 - **Decision**:
-  1. **Root-Row `FOR UPDATE` Serialization**: Serialize both `create_delegation` and `revoke_branch` in `PostgresBrokerRepository` by locking `root_delegation_id` via `SELECT ... FOR UPDATE` prior to parent/target row evaluation, eliminating the `9/100` race leak to **`0/100`** (`benchmark_race_100.json`).
-  2. **Empirical `OQ-03.3` Validation (Local WSL2 Compose Lab)**: Under `arch03_isolated_net`, `sse_local` achieved `L_prop` **p50 `16.0 ms` / p99 `38.3 ms`** (`0/50` failures, **`0%` sibling disruption** across `243` requests), and **`0.43 ms` p99** gateway overhead (`235.5 RPS`) vs. **`152.6 ms` p99** (`81.73 RPS`) for `rfc7662_introspect` (**`352.12x`** p99 speedup).
-  3. **Explicit PoC Boundary**: `CAEPStreamEvent` over SSE is retained as a SET-aligned local experimental adapter (not full RFC 8935/8936 federation), and non-critical hardening items from `#149`/`#150`/`#151` are logged in `OPEN_QUESTIONS.md` and `RISK_REGISTER.md` prior to any shared/production deployment.
+  1. **Resolved Hardening Defects**: Implemented `/api/v1/delegations/check` on `revocation-broker` (fixing `rfc7662_introspect` `1.0` error rate to **`0.0`** across all 12 configs), removed legacy hardcoded `GATEWAY_SECRET` fallback (`7/7` bypass checks), enforced `X-Broker-Admin-Key` (`9/9` auth checks), switched Scenario D fail-closed testing to `docker network disconnect` (`4/4` scenarios), and separated `in_window_*` vs. `post_sync_*` race accounting (`6,400/6,400` trials).
+  2. **Multi-Level Benchmark Framing**: Report **both** gateway-overhead p99 speedup (`9.09x–821.30x`) and end-to-end client RTT p99 speedup (`0.85x–2.86x`, throughput `1.48x–2.93x`), alongside the `0.0468%` Clopper-Pearson upper bound.
+  3. **Strategic Readiness Gate**: Classify Architecture 03 as **`READY FOR RESEARCH PUBLICATION PREPARATION`** and **`READY FOR CONTROLLED INDUSTRY DEMONSTRATION`** (isolated single-host lab), and **`NEEDS FURTHER HARDENING`** (RFC 9449 DPoP runtime proof verification, JWS-signed SETs, mTLS/SPIFFE, WAN `tc netem`) prior to multi-host/cloud deployment.

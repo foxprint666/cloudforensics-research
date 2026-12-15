@@ -63,10 +63,11 @@ async def test_sse_replay_last_event_id_and_heartbeat(
     base_url = f"http://127.0.0.1:{port}"
     try:
         async with httpx.AsyncClient(base_url=base_url, trust_env=False) as live_client:
+            admin_headers = {"X-Broker-Admin-Key": test_settings.broker_admin_key}
             d1 = make_delegation_payload(child_identity="worker-1")
             d2 = make_delegation_payload(child_identity="worker-2")
-            await live_client.post("/api/v1/delegations", json=d1)
-            await live_client.post("/api/v1/delegations", json=d2)
+            await live_client.post("/api/v1/delegations", json=d1, headers=admin_headers)
+            await live_client.post("/api/v1/delegations", json=d2, headers=admin_headers)
 
             await live_client.post(
                 "/api/v1/revocations/branch",
@@ -76,6 +77,7 @@ async def test_sse_replay_last_event_id_and_heartbeat(
                     "initiated_by": "analyst",
                     "correlation_id": "corr-sse-1",
                 },
+                headers=admin_headers,
             )
             await live_client.post(
                 "/api/v1/revocations/branch",
@@ -85,6 +87,7 @@ async def test_sse_replay_last_event_id_and_heartbeat(
                     "initiated_by": "analyst",
                     "correlation_id": "corr-sse-2",
                 },
+                headers=admin_headers,
             )
 
             # Invalid Last-Event-ID returns 400
@@ -121,7 +124,9 @@ async def test_sse_replay_last_event_id_and_heartbeat(
 
             assert "event: heartbeat" in frames[1]
             hb_data = [ln for ln in frames[1].splitlines() if ln.startswith("data: ")][0]
-            assert json.loads(hb_data.removeprefix("data: "))["type"] == "HEARTBEAT"
+            hb_payload = json.loads(hb_data.removeprefix("data: "))
+            assert hb_payload["type"] == "HEARTBEAT"
+            assert hb_payload["head_seq"] == 2
     finally:
         server.should_exit = True
         await server_task

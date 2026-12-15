@@ -14,7 +14,7 @@ import time
 from typing import Any
 from uuid import UUID
 
-from fastapi import FastAPI, Header, Query, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
 from fastapi.responses import JSONResponse
 
 from .audit_store import AuditStore, OutcomeType
@@ -36,8 +36,33 @@ logger = logging.getLogger("mock-mcp-server")
 SUPPORTED_TOOLS = frozenset({"get_status", "read_mock_record", "execute_mock_action"})
 
 
-def _get_gateway_secret() -> str:
-    return os.getenv("GATEWAY_SECRET", "arch03-gateway-internal-secret")
+def _get_gateway_secrets() -> tuple[str, ...]:
+    """Return configured gateway shared secrets (supports comma-separated rotation)."""
+    raw_list = os.getenv("GATEWAY_INTERNAL_SECRETS", "")
+    secrets = [item.strip() for item in raw_list.split(",") if item.strip()]
+    if secrets:
+        return tuple(secrets)
+
+    primary = os.getenv("GATEWAY_SECRET", "").strip()
+    secondary = os.getenv("GATEWAY_SECONDARY_SECRET", "").strip()
+    result = [primary] if primary else []
+    if secondary and secondary not in result:
+        result.append(secondary)
+    if not result:
+        raise RuntimeError(
+            "GATEWAY_SECRET or GATEWAY_INTERNAL_SECRETS must be configured"
+        )
+    return tuple(result)
+
+
+def _is_valid_gateway_secret(provided: str | None, expected_secrets: tuple[str, ...]) -> bool:
+    if not provided:
+        return False
+    matched = False
+    for expected in expected_secrets:
+        if hmac.compare_digest(provided, expected):
+            matched = True
+    return matched
 
 
 def _parse_uuid(value: str | None) -> UUID | None:
@@ -63,6 +88,7 @@ def _parse_enforcement_mode(value: str | None) -> EnforcementMode:
 
 def create_app(audit_log_path: str | None = None) -> FastAPI:
     """Create the Mock MCP Protected Resource FastAPI application."""
+    _get_gateway_secrets()
     resolved_path = audit_log_path if audit_log_path is not None else os.getenv("AUDIT_LOG_PATH")
     store = AuditStore(jsonl_path=resolved_path)
 
@@ -71,6 +97,29 @@ def create_app(audit_log_path: str | None = None) -> FastAPI:
         version="0.1.0",
     )
     app.state.audit_store = store
+
+    async def require_audit_admin(
+        x_audit_admin_key: str | None = Header(default=None, alias="X-Audit-Admin-Key"),
+    ) -> None:
+        """Validate audit admin API key using constant-time comparison."""
+        expected_key = os.getenv("MOCK_AUDIT_ADMIN_KEY", "").strip()
+        if not expected_key:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Audit admin authentication is not configured",
+            )
+        if not x_audit_admin_key:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Missing X-Audit-Admin-Key header",
+            )
+        if not hmac.compare_digest(
+            x_audit_admin_key.encode("utf-8"), expected_key.encode("utf-8")
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Invalid X-Audit-Admin-Key",
+            )
 
     @app.get("/")
     @app.get("/healthz")
@@ -96,12 +145,10 @@ def create_app(audit_log_path: str | None = None) -> FastAPI:
         correlation_id = x_correlation_id or payload.correlation_id
         delegation_id = _parse_uuid(x_delegation_id) or payload.delegation_id
         token_jti = x_token_jti or "unknown"
-        expected_secret = _get_gateway_secret()
+        expected_secrets = _get_gateway_secrets()
 
         # Verify gateway-injected shared secret; reject direct bypass attempts.
-        secret_valid = x_gateway_secret is not None and hmac.compare_digest(
-            x_gateway_secret, expected_secret
-        )
+        secret_valid = _is_valid_gateway_secret(x_gateway_secret, expected_secrets)
         if not secret_valid:
             entry = ResourceAccessLogEntry(
                 correlation_id=correlation_id,
@@ -176,7 +223,7 @@ def create_app(audit_log_path: str | None = None) -> FastAPI:
         )
         return JSONResponse(status_code=200, content=response.model_dump(mode="json"))
 
-    @app.get("/api/v1/audit/logs")
+    @app.get("/api/v1/audit/logs", dependencies=[Depends(require_audit_admin)])
     async def get_audit_logs(
         token_jti: str | None = Query(default=None),
         outcome: OutcomeType | None = Query(default=None),
@@ -192,7 +239,7 @@ def create_app(audit_log_path: str | None = None) -> FastAPI:
             "logs": logs,
         }
 
-    @app.delete("/api/v1/audit/logs")
+    @app.delete("/api/v1/audit/logs", dependencies=[Depends(require_audit_admin)])
     async def delete_audit_logs() -> dict[str, int]:
         cleared = store.clear()
         return {"cleared": cleared}

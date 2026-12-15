@@ -79,6 +79,7 @@ def test_settings() -> Settings:
         database_url=None,
         sse_heartbeat_sec=0.05,
         schema_sql_path=BROKER_ROOT.parent / "shared" / "contracts" / "delegation_schema.sql",
+        broker_admin_key="test-broker-admin-key",
     )
 
 
@@ -91,5 +92,9 @@ async def client(
     app = create_app(repository=fake_repo, broadcaster=broadcaster, settings=test_settings)
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app)
-        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as ac:
+        async with httpx.AsyncClient(
+            transport=transport,
+            base_url="http://testserver",
+            headers={"X-Broker-Admin-Key": test_settings.broker_admin_key},
+        ) as ac:
             yield ac

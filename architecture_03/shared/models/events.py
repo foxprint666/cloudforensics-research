@@ -141,7 +141,7 @@ class RevokeBranchResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     event_id: UUID
-    seq: int = Field(..., ge=1)
+    seq: int = Field(..., ge=0)
     root_delegation_id: UUID
     target_delegation_id: UUID
     revoked_delegation_ids: list[UUID] = Field(default_factory=list)

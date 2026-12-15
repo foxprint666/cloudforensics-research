@@ -31,13 +31,16 @@ class SSESyncWorker:
         http_client: httpx.AsyncClient,
         sse_url: str,
         snapshot_url: str,
+        sse_heartbeat_sec: float = 2.0,
     ) -> None:
         self._cache = cache
         self._http_client = http_client
         self._sse_url = sse_url
         self._snapshot_url = snapshot_url
+        self._sse_heartbeat_sec = sse_heartbeat_sec
         self._task: asyncio.Task[None] | None = None
         self._stop_event = asyncio.Event()
+        self._last_event_id: str | None = None
 
     def start(self) -> None:
         """Start background sync task."""
@@ -74,6 +77,8 @@ class SSESyncWorker:
                 revoked_delegation_ids=revoked_delegations,
                 t2_ns=t2_ns,
             )
+            if self._cache.head_seq > 0:
+                self._last_event_id = str(self._cache.head_seq)
             logger.info(
                 "Applied EventsSnapshotResponse seq=%d revoked_count=%d",
                 head_seq,
@@ -83,6 +88,8 @@ class SSESyncWorker:
 
         frame = GatewayDeltaSync.model_validate(payload)
         self._cache.apply_snapshot(frame, t2_ns=t2_ns)
+        if self._cache.head_seq > 0:
+            self._last_event_id = str(self._cache.head_seq)
         logger.info(
             "Applied GatewayDeltaSync snapshot seq=%d revoked_count=%d",
             frame.seq,
@@ -108,28 +115,47 @@ class SSESyncWorker:
                 backoff_sec = min(backoff_sec * 2.0, 5.0)
 
     async def _consume_sse_stream(self) -> None:
+        headers: dict[str, str] = {"Accept": "text/event-stream"}
+        last_id = self._last_event_id
+        if last_id is None and self._cache.initialized and self._cache.head_seq > 0:
+            last_id = str(self._cache.head_seq)
+        if last_id is not None:
+            headers["Last-Event-ID"] = last_id
+
+        read_timeout = max(5.0, self._sse_heartbeat_sec * 2.5)
+        stream_timeout = httpx.Timeout(5.0, connect=5.0, read=read_timeout)
         async with self._http_client.stream(
             "GET",
             self._sse_url,
-            headers={"Accept": "text/event-stream"},
-            timeout=None,
+            headers=headers,
+            timeout=stream_timeout,
         ) as response:
             response.raise_for_status()
             self._cache.sse_connected = True
             data_lines: list[str] = []
+            current_event_id: str | None = None
 
             async for line in response.aiter_lines():
                 if self._stop_event.is_set():
                     break
                 if line == "":
+                    event_id_to_record = current_event_id
+                    current_event_id = None
                     if data_lines:
                         raw_data = "\n".join(data_lines)
                         data_lines.clear()
                         await self._handle_sse_data(raw_data)
+                        if event_id_to_record is not None:
+                            self._last_event_id = event_id_to_record
                     continue
                 if line.startswith(":"):
                     # SSE comment keepalive
                     self._cache.last_sync_ns = time.time_ns()
+                    continue
+                if line.startswith("id:"):
+                    val = line[3:].strip()
+                    if val:
+                        current_event_id = val
                     continue
                 if line.startswith("data:"):
                     data_lines.append(line[5:].lstrip())
@@ -147,8 +173,17 @@ class SSESyncWorker:
         if not isinstance(payload, dict):
             return
 
-        # 1. Revocation-broker heartbeat: {"type": "HEARTBEAT", "server_time_ns": ...}
+        # 1. Revocation-broker heartbeat: {"type": "HEARTBEAT", "server_time_ns": ..., "head_seq": ...}
         if payload.get("type") == "HEARTBEAT":
+            raw_head_seq = payload.get("head_seq")
+            if raw_head_seq is not None and int(raw_head_seq) > self._cache.head_seq:
+                logger.warning(
+                    "Heartbeat advertised newer head_seq (cache=%d, heartbeat=%d); resyncing snapshot",
+                    self._cache.head_seq,
+                    int(raw_head_seq),
+                )
+                await self.fetch_snapshot()
+                return
             self._cache.t2_received_ns = t2_ns
             self._cache.last_sync_ns = time.time_ns()
             return

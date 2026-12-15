@@ -22,7 +22,14 @@ class BrokerClient:
 
     def __init__(self, config: SimulatorConfig, http_client: httpx.AsyncClient) -> None:
         self._base = config.broker_url
+        self._admin_key = config.broker_admin_key
         self._http = http_client
+
+    def _admin_headers(self) -> dict[str, str]:
+        """Return X-Broker-Admin-Key header dict when BROKER_ADMIN_KEY is configured."""
+        if self._admin_key:
+            return {"X-Broker-Admin-Key": self._admin_key}
+        return {}
 
     async def healthz(self) -> dict[str, Any]:
         resp = await self._http.get(f"{self._base}/healthz")
@@ -33,18 +40,23 @@ class BrokerClient:
         resp = await self._http.post(
             f"{self._base}/api/v1/delegations",
             json=req.model_dump(mode="json"),
+            headers=self._admin_headers(),
         )
         resp.raise_for_status()
         return DelegationRecord.model_validate(resp.json())
 
     async def get_delegation(self, delegation_id: UUID) -> DelegationRecord:
-        resp = await self._http.get(f"{self._base}/api/v1/delegations/{delegation_id}")
+        resp = await self._http.get(
+            f"{self._base}/api/v1/delegations/{delegation_id}",
+            headers=self._admin_headers(),
+        )
         resp.raise_for_status()
         return DelegationRecord.model_validate(resp.json())
 
     async def get_descendants(self, delegation_id: UUID) -> list[DelegationRecord]:
         resp = await self._http.get(
-            f"{self._base}/api/v1/delegations/{delegation_id}/descendants"
+            f"{self._base}/api/v1/delegations/{delegation_id}/descendants",
+            headers=self._admin_headers(),
         )
         resp.raise_for_status()
         return [DelegationRecord.model_validate(item) for item in resp.json()]
@@ -53,6 +65,7 @@ class BrokerClient:
         resp = await self._http.post(
             f"{self._base}/api/v1/revocations/branch",
             json=req.model_dump(mode="json"),
+            headers=self._admin_headers(),
         )
         resp.raise_for_status()
         return RevokeBranchResponse.model_validate(resp.json())

@@ -1,0 +1,3 @@
+mode,requests,concurrency,throughput_rps,gw_p50_ms,gw_p95_ms,gw_p99_ms,gw_max_ms,rtt_p50_ms,rtt_p99_ms
+sse_local,200,10,235.5,0.1788,0.2652,0.4335,0.5396,27.1023,159.5584
+rfc7662_introspect,200,10,81.73,82.9255,118.4211,152.6427,196.0103,108.3794,227.1874

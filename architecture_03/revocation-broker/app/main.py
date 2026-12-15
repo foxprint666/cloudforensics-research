@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from uuid import UUID
 
-from fastapi import FastAPI, Header, HTTPException, Query, Request, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
 from fastapi.responses import JSONResponse, StreamingResponse
 from psycopg_pool import AsyncConnectionPool
 
 from .config import Settings
 from .models import (
+    DelegationCheckResponse,
     DelegationCreateRequest,
     DelegationRecord,
     EventsSnapshotResponse,
@@ -78,6 +80,46 @@ def create_app(
     def _get_broadcaster(request: Request) -> SSEBroadcaster:
         return request.app.state.broadcaster
 
+    async def require_broker_admin(
+        request: Request,
+        x_broker_admin_key: str | None = Header(default=None, alias="X-Broker-Admin-Key"),
+    ) -> None:
+        """Validate local administrative API key using constant-time comparison."""
+        expected_key = request.app.state.settings.broker_admin_key
+        client_ip = request.client.host if request.client else "unknown"
+        if not expected_key:
+            logger.warning(
+                "Broker admin auth failed: client_ip=%s path=%s reason=admin_key_not_configured",
+                client_ip,
+                request.url.path,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Broker admin authentication is not configured",
+            )
+        if not x_broker_admin_key:
+            logger.warning(
+                "Broker admin auth failed: client_ip=%s path=%s reason=missing_admin_key",
+                client_ip,
+                request.url.path,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Missing X-Broker-Admin-Key header",
+            )
+        if not hmac.compare_digest(
+            x_broker_admin_key.encode("utf-8"), expected_key.encode("utf-8")
+        ):
+            logger.warning(
+                "Broker admin auth failed: client_ip=%s path=%s reason=invalid_admin_key",
+                client_ip,
+                request.url.path,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Invalid X-Broker-Admin-Key",
+            )
+
     @app.get("/", response_model=HealthResponse, tags=["health"])
     @app.get("/healthz", response_model=HealthResponse, tags=["health"])
     async def healthz() -> HealthResponse:
@@ -101,6 +143,7 @@ def create_app(
         response_model=DelegationRecord,
         status_code=status.HTTP_201_CREATED,
         tags=["delegations"],
+        dependencies=[Depends(require_broker_admin)],
     )
     async def create_delegation(
         body: DelegationCreateRequest, request: Request
@@ -118,9 +161,29 @@ def create_app(
             ) from exc
 
     @app.get(
+        "/api/v1/delegations/check",
+        response_model=DelegationCheckResponse,
+        tags=["delegations"],
+        dependencies=[Depends(require_broker_admin)],
+    )
+    async def check_delegation(
+        request: Request,
+        jti: str | None = Query(default=None, min_length=1),
+        delegation_id: UUID | None = Query(default=None),
+    ) -> DelegationCheckResponse:
+        if jti is None and delegation_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Either jti or delegation_id query parameter must be provided",
+            )
+        repo = _get_repo(request)
+        return await repo.check_delegation(jti=jti, delegation_id=delegation_id)
+
+    @app.get(
         "/api/v1/delegations/{delegation_id}",
         response_model=DelegationRecord,
         tags=["delegations"],
+        dependencies=[Depends(require_broker_admin)],
     )
     async def get_delegation(delegation_id: UUID, request: Request) -> DelegationRecord:
         repo = _get_repo(request)
@@ -133,6 +196,7 @@ def create_app(
         "/api/v1/delegations/{delegation_id}/descendants",
         response_model=list[DelegationRecord],
         tags=["delegations"],
+        dependencies=[Depends(require_broker_admin)],
     )
     async def get_descendants(
         delegation_id: UUID,
@@ -150,6 +214,7 @@ def create_app(
         response_model=RevokeBranchResponse,
         status_code=status.HTTP_200_OK,
         tags=["revocations"],
+        dependencies=[Depends(require_broker_admin)],
     )
     async def revoke_branch(
         body: RevokeBranchRequest, request: Request
@@ -213,7 +278,8 @@ def create_app(
                             yield format_sse_event(ev)
                             last_sent_seq = ev.seq
                     except TimeoutError:
-                        yield format_sse_heartbeat()
+                        current_head_seq = max(last_sent_seq, broadcaster_inst.head_seq)
+                        yield format_sse_heartbeat(head_seq=current_head_seq)
 
         return StreamingResponse(
             event_generator(),

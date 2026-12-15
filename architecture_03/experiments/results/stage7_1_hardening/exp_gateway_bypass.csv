@@ -1,0 +1,8 @@
+check,http_status,expected,passed
+direct_missing_secret,403,403,True
+direct_wrong_secret,403,403,True
+cross_container_replayed_secret,403,403,True
+legacy_hardcoded_secret_rejected,403,403,True
+gateway_mediated_legit_call,200,200,True
+gateway_restart_recovery_and_bypass_block,200,200,True
+secret_rotation_mismatch_rejected,403,403,True

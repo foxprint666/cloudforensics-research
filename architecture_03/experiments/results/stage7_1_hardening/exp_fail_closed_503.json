@@ -1,0 +1,60 @@
+{
+  "experiment": "wp_a_fail_closed_503",
+  "max_staleness_ms": 5000,
+  "passed": true,
+  "scenarios": {
+    "A_normal_operation": {
+      "scenario": "A_normal_operation",
+      "agent_d_status": 200,
+      "agent_c_status": 200,
+      "passed": true
+    },
+    "B_broker_disconnected_fail_closed_503": {
+      "scenario": "B_broker_disconnected_fail_closed_503",
+      "disconnect_rc": 0,
+      "disconnect_msg": "arch03-revocation-broker",
+      "gateway_status_snapshot": {
+        "enforcement_mode": "broker_sse",
+        "head_seq": 13465,
+        "last_sync_ns": 1797056648044408523,
+        "t2_received_ns": 1797056648044368975,
+        "t3_updated_ns": 1797056648044408523,
+        "stale": true,
+        "revoked_count": 27465,
+        "sse_connected": false
+      },
+      "agent_d_http_status": 503,
+      "mock_resource_hits": 0,
+      "passed": true
+    },
+    "C_restore_and_verify_recovery": {
+      "scenario": "C_restore_and_verify_recovery",
+      "connect_rc": 0,
+      "connect_msg": "arch03-revocation-broker",
+      "gateway_status_recovered": {
+        "enforcement_mode": "broker_sse",
+        "head_seq": 13466,
+        "last_sync_ns": 1797056660442792403,
+        "t2_received_ns": 1797056660442767616,
+        "t3_updated_ns": 1797056660442792403,
+        "stale": false,
+        "revoked_count": 27466,
+        "sse_connected": true
+      },
+      "agent_d_http_status": 200,
+      "agent_c_http_status": 401,
+      "passed": true
+    },
+    "D_revoke_while_disconnected_then_restore": {
+      "scenario": "D_revoke_while_disconnected_then_restore",
+      "agent_b_http_status_while_disconnected": 503,
+      "agent_d_http_status_while_disconnected": 503,
+      "mock_resource_hits_while_stale": 0,
+      "rev_b_seq": 13466,
+      "agent_b_http_status_after_restore": 401,
+      "agent_d_http_status_after_restore": 200,
+      "passed": true
+    }
+  },
+  "timestamp_ns": 1797056660544018100
+}

@@ -1,0 +1,53 @@
+{
+  "suite": "test_failure_security",
+  "passed": true,
+  "checks": {
+    "duplicate_revocation": {
+      "passed": true,
+      "first_seq": 255,
+      "second_replay": true
+    },
+    "replay_revoked_jti": {
+      "passed": true,
+      "http_status": 401
+    },
+    "out_of_order_child_after_revoke": {
+      "passed": true,
+      "broker_status": "HTTP_409",
+      "gateway_http_status": null
+    },
+    "invalid_signature_jwt": {
+      "passed": true,
+      "http_status": 401
+    },
+    "expired_jwt": {
+      "passed": true,
+      "http_status": 401
+    },
+    "wrong_audience_jwt": {
+      "passed": true,
+      "http_status": 401
+    },
+    "wrong_issuer_jwt": {
+      "passed": true,
+      "http_status": 401
+    },
+    "direct_mock_resource_bypass": {
+      "passed": true,
+      "http_status": 403
+    },
+    "fail_closed_staleness_telemetry": {
+      "passed": true,
+      "gateway_status": {
+        "enforcement_mode": "broker_sse",
+        "head_seq": 255,
+        "last_sync_ns": 1796657954479123876,
+        "t2_received_ns": 1796657954479062035,
+        "t3_updated_ns": 1796657954479123876,
+        "stale": false,
+        "revoked_count": 405,
+        "sse_connected": true
+      }
+    }
+  }
+}

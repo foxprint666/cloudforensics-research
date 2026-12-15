@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import threading
+from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -37,9 +38,16 @@ class AuditRecord:
 class AuditStore:
     """In-memory and optional JSONL-backed audit store."""
 
-    def __init__(self, jsonl_path: str | Path | None = None) -> None:
+    DEFAULT_MAX_RECORDS = 10_000
+
+    def __init__(
+        self,
+        jsonl_path: str | Path | None = None,
+        *,
+        max_records: int = DEFAULT_MAX_RECORDS,
+    ) -> None:
         self._lock = threading.Lock()
-        self._records: list[AuditRecord] = []
+        self._records: deque[AuditRecord] = deque(maxlen=max_records)
         self._jsonl_path = Path(jsonl_path) if jsonl_path else None
         if self._jsonl_path is not None:
             self._jsonl_path.parent.mkdir(parents=True, exist_ok=True)

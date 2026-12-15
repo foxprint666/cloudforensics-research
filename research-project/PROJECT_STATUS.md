@@ -1,19 +1,22 @@
 # Project Status
 
-**Last Updated**: 2026-12-09
-**Current Phase**: **Stage 7 (Architecture 03 PoC) Complete (`14/14` Criteria Met)** — **Paused for User Review before Architecture 02**.
+**Last Updated**: 2026-12-12
+**Current Phase**: **Stage 7.1 (Architecture 03 Hardening & Revalidation) Complete (`6/6` Suites Green)** — **Paused for User Review before Architecture 02 / Stage 8**.
 
 ## Stage Progress
 | Stage | Name | Status | Notes |
 | :--- | :--- | :--- | :--- |
-| 00–06 | Charter, Research, Competitors, Gaps, Redesign, Feasibility, Local Lab | Complete | All Stage 0–6 deliverables verified. |
-| 07 | PoC Development — Architecture 03 (`OQ-03.3`) | Complete | All `14/14` completion criteria met; 13 docs in `07_prototype/architecture_03/` and all 3 independent reviews (Research `#149`, Security `#150`, Engineering `#151`) passed with **0 CRITICAL findings**. |
-| 07b | PoC Development — Architecture 02 (`OQ-02.3` / `OQ-02.2`) | **Paused (Awaiting User Review)** | Per Stage 5/6 mutual-exclusion plan, tear down `arch03-lab` and begin Arch 02 MVRD only after user review/sign-off. |
-| 08–12 | Experiments, Framework, Outreach, Papers, Roadmap | Not Started | Pending Stage 7 sign-off / Arch 02. |
+| 00–07 | Charter through Arch 03 PoC | Complete | All Stage 0–7 deliverables verified (`14/14` criteria met). |
+| 07.1 | Arch 03 Hardening & Revalidation | Complete | All 6 Stage 7.1 suites (`exp_fail_closed_503`, `exp_broker_auth`, `exp_gateway_bypass`, `exp_network_resilience`, `exp_race_expanded`, `exp_rfc7662_rebenchmark`) re-run post-fix with `passed: true` and `error_rate_mean == 0.0` (`#207`). `stage7_1_executive_summary.md` complete. |
+| 07b / 08 | Arch 02 MVRD / Stage 8 Experiments | **Paused (Awaiting User Review)** | Tear down `arch03-lab` and proceed to Arch 02 MVRD / Stage 8 only after user review/sign-off. |
+| 09–12 | Framework, Outreach, Papers, Roadmap | Not Started | Pending Stage 8. |
 
-## Stage 7 Architecture 03 PoC Verified Results (`TD-010` / `stage7_executive_summary.md`)
-- **Sub-Second Branch Revocation (`< 1,000 ms`)**: Across `50/50` live trials (`benchmark_propagation.json`), `L_prop = T4 - T0` achieved **p50 `16.0 ms`** (`15.9962 ms`), **p99 `38.3 ms`** (`38.3123 ms`), max `45.08 ms`, and **`0 / 50` failures** (`0%` sibling `Agent D` disruption across `243` concurrent requests; `8/8` Milestone 5 E2E assertions green).
-- **RFC 7662 vs. `sse_local` (`benchmark_rfc7662_vs_sse.json`)**: On an identical `200`-request concurrency-`10` workload (`0` errors in both), `sse_local` achieved **`0.43 ms` p99** (`0.4335 ms`, `235.5 RPS`) vs. `rfc7662_introspect` **`152.6 ms` p99** (`152.6427 ms`, `81.73 RPS`) — **`352.12x` p99 speedup**.
-- **Linearizable Mint-vs-Revoke Concurrency (`benchmark_race_100.json`)**: Initial 100-trial race test uncovered a **`9/100` race leak**; adding root-row `SELECT ... FOR UPDATE` serialization in PostgreSQL eliminated it to **`0/100` leaks** (`100/100` passing).
-- **Resilience & Tests**: `28/28` unit tests passing, `9/9` live security/failure checks passing, and live `revocation-broker` + `mcp-gateway` restarts resynced cleanly (`head_seq: 255`, `revoked_count: 405`).
-- **Independent Reviews (`#149`, `#150`, `#151`)**: `0 CRITICAL` findings; non-critical local-lab PoC items (DPoP HTTP header enforcement, `X-Delegation-Id` fallback, `Last-Event-ID` reconnect optimization, unauthenticated lab broker APIs, hardcoded fallback `X-Gateway-Secret`, stale Stage 6 comments, `HEARTBEAT` `head_seq`) documented for hardening.
+## Stage 7.1 Revalidated Results & Readiness Verdict (`TD-011` / `stage7_1_executive_summary.md`)
+- **All 6 Revalidation Suites Green (`#207`)**:
+  - **Fail-Closed `503` (`exp_fail_closed_503.json`)**: `4/4` scenarios passed (including hard `docker network disconnect` Scenario D: `503` while stale, `0` resource hits, `401`/`200` on restore).
+  - **Broker Admin Auth (`exp_broker_auth.json`)**: `9/9` checks passed (`X-Broker-Admin-Key` constant-time validation).
+  - **Gateway Bypass (`exp_gateway_bypass.json`)**: `7/7` checks passed (legacy hardcoded fallback secret removed and rejected with `403`).
+  - **Network Resilience (`exp_network_resilience.json`)**: `0.0%` errors across `50/100/250/500 ms` latency and `1%/5%` loss via `AsyncFaultProxy`; `5.152 ms` SSE reconnect; restart recovery verified.
+  - **Expanded Race (`exp_race_expanded.json`)**: `6,400/6,400` trials passed across 12 cells (`0` post-sync leaks, `0` inconsistent records, `0` errors; 95% Clopper-Pearson upper bound `0.0468%`).
+  - **RFC 7662 vs. `sse_local` (`exp_rfc7662_rebenchmark_comparison.json`)**: `error_rate_mean == 0.0` for **both** modes across all 12 configs (`n = 5` reps). `sse_local` achieved **`9.09x–821.30x`** gateway-overhead p99 speedup, **`0.85x–2.86x`** client RTT p99 speedup, and **`1.48x–2.93x`** throughput speedup.
+- **Strategic Verdict**: `READY FOR RESEARCH PUBLICATION PREPARATION` and `READY FOR CONTROLLED INDUSTRY DEMONSTRATION` (isolated local lab); `NEEDS FURTHER HARDENING` (DPoP runtime enforcement, JWS-signed CAEP SETs, mTLS/SPIFFE) before multi-host/cloud deployment.

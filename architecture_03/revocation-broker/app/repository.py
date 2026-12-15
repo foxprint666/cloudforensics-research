@@ -16,6 +16,7 @@ from psycopg_pool import AsyncConnectionPool
 from .models import (
     CAEPStreamEvent,
     CAEPStreamEventType,
+    DelegationCheckResponse,
     DelegationCreateRequest,
     DelegationRecord,
     DelegationStatus,
@@ -50,6 +51,10 @@ class InvalidDelegationError(BrokerRepositoryError):
     """Raised when delegation data violates schema constraints."""
 
 
+class _IdempotencyConflict(Exception):
+    """Internal sentinel used to roll back before returning an existing idempotent event."""
+
+
 def map_event_type(reason: RevocationReason, revoked_count: int) -> CAEPStreamEventType:
     """Map a revocation reason and subtree size to the canonical CAEP event type."""
     if reason == RevocationReason.DPOP_DOWNGRADE:
@@ -68,6 +73,9 @@ class BrokerRepository(Protocol):
     async def check_ready(self) -> bool: ...
     async def create_delegation(self, req: DelegationCreateRequest) -> DelegationRecord: ...
     async def get_delegation(self, delegation_id: UUID) -> DelegationRecord: ...
+    async def check_delegation(
+        self, *, jti: str | None = None, delegation_id: UUID | None = None
+    ) -> DelegationCheckResponse: ...
     async def get_descendants(
         self, delegation_id: UUID, include_self: bool = False
     ) -> list[DelegationRecord]: ...
@@ -219,7 +227,7 @@ class PostgresBrokerRepository:
             async with conn.transaction():
                 async with conn.cursor(row_factory=dict_row) as cur:
                     if req.parent_delegation_id is None:
-                        root_id = req.root_delegation_id or req.delegation_id
+                        root_id = req.delegation_id
                     else:
                         await cur.execute(
                             "SELECT root_delegation_id FROM delegations WHERE delegation_id = %s",
@@ -248,7 +256,7 @@ class PostgresBrokerRepository:
                             raise ParentDelegationRevokedError(
                                 f"Parent delegation {req.parent_delegation_id} is already REVOKED"
                             )
-                        root_id = req.root_delegation_id or parent["root_delegation_id"]
+                        root_id = parent["root_delegation_id"]
 
                     try:
                         await cur.execute(
@@ -308,6 +316,43 @@ class PostgresBrokerRepository:
                     raise DelegationNotFoundError(f"Delegation {delegation_id} not found")
                 return _row_to_delegation(row)
 
+    async def check_delegation(
+        self, *, jti: str | None = None, delegation_id: UUID | None = None
+    ) -> DelegationCheckResponse:
+        if jti is None and delegation_id is None:
+            return DelegationCheckResponse(revoked=False, status=None, delegation_id=None)
+
+        async with self._pool.connection() as conn:
+            async with conn.cursor(row_factory=dict_row) as cur:
+                await cur.execute(
+                    """
+                    SELECT delegation_id, status
+                    FROM delegations
+                    WHERE (%s::text IS NOT NULL AND token_jti = %s)
+                       OR (%s::uuid IS NOT NULL AND delegation_id = %s)
+                    """,
+                    (jti, jti, delegation_id, delegation_id),
+                )
+                rows = await cur.fetchall()
+
+        if not rows:
+            return DelegationCheckResponse(revoked=False, status=None, delegation_id=None)
+
+        for row in rows:
+            if row["status"] == DelegationStatus.REVOKED.value:
+                return DelegationCheckResponse(
+                    revoked=True,
+                    status=row["status"],
+                    delegation_id=str(row["delegation_id"]),
+                )
+
+        chosen = rows[0]
+        return DelegationCheckResponse(
+            revoked=False,
+            status=chosen["status"],
+            delegation_id=str(chosen["delegation_id"]),
+        )
+
     async def get_descendants(
         self, delegation_id: UUID, include_self: bool = False
     ) -> list[DelegationRecord]:
@@ -331,96 +376,141 @@ class PostgresBrokerRepository:
         self, req: RevokeBranchRequest
     ) -> tuple[RevokeBranchResponse, CAEPStreamEvent | None]:
         async with self._pool.connection() as conn:
-            async with conn.transaction():
-                async with conn.cursor(row_factory=dict_row) as cur:
-                    # 1. Idempotency key check
-                    if req.idempotency_key is not None:
-                        await cur.execute(
-                            """
-                            SELECT seq, event_id, root_delegation_id, target_delegation_id,
-                                   revoked_delegation_ids, revoked_jtis, preserved_sibling_count,
-                                   t0_committed_ns, t1_generated_ns
-                            FROM revocation_events
-                            WHERE idempotency_key = %s
-                            """,
-                            (req.idempotency_key,),
-                        )
-                        existing = await cur.fetchone()
-                        if existing is not None:
-                            return _event_row_to_response(existing, idempotent_replay=True), None
-
-                    # 2. Resolve target delegation_id and lock root_delegation_id to linearize with create_delegation
-                    target_id = req.target_delegation_id
-                    if target_id is None:
-                        await cur.execute(
-                            "SELECT delegation_id FROM delegations WHERE token_jti = %s",
-                            (req.target_jti,),
-                        )
-                        jti_row = await cur.fetchone()
-                        if jti_row is None:
-                            raise DelegationNotFoundError(
-                                f"Delegation with token_jti {req.target_jti} not found"
+            try:
+                async with conn.transaction():
+                    async with conn.cursor(row_factory=dict_row) as cur:
+                        # 1. Idempotency key fast-path check
+                        if req.idempotency_key is not None:
+                            await cur.execute(
+                                """
+                                SELECT seq, event_id, root_delegation_id, target_delegation_id,
+                                       revoked_delegation_ids, revoked_jtis, preserved_sibling_count,
+                                       t0_committed_ns, t1_generated_ns
+                                FROM revocation_events
+                                WHERE idempotency_key = %s
+                                """,
+                                (req.idempotency_key,),
                             )
-                        target_id = jti_row["delegation_id"]
+                            existing = await cur.fetchone()
+                            if existing is not None:
+                                return _event_row_to_response(existing, idempotent_replay=True), None
 
-                    await cur.execute(
-                        "SELECT root_delegation_id FROM delegations WHERE delegation_id = %s",
-                        (target_id,),
-                    )
-                    root_lookup = await cur.fetchone()
-                    if root_lookup is None:
-                        raise DelegationNotFoundError(f"Delegation {target_id} not found")
-                    root_id: UUID = root_lookup["root_delegation_id"]
+                        # 2. Resolve target delegation_id and lock root_delegation_id to linearize with create_delegation
+                        target_id = req.target_delegation_id
+                        if target_id is None:
+                            await cur.execute(
+                                "SELECT delegation_id FROM delegations WHERE token_jti = %s",
+                                (req.target_jti,),
+                            )
+                            jti_row = await cur.fetchone()
+                            if jti_row is None:
+                                raise DelegationNotFoundError(
+                                    f"Delegation with token_jti {req.target_jti} not found"
+                                )
+                            target_id = jti_row["delegation_id"]
 
-                    await cur.execute(
-                        "SELECT delegation_id FROM delegations WHERE delegation_id = %s FOR UPDATE",
-                        (root_id,),
-                    )
-                    await cur.execute(
-                        "SELECT delegation_id, root_delegation_id, status FROM delegations WHERE delegation_id = %s FOR UPDATE",
-                        (target_id,),
-                    )
-                    target_row = await cur.fetchone()
-                    if target_row is None:
-                        raise DelegationNotFoundError(f"Delegation {target_id} not found")
-
-                    # 3. Resolve target + descendants via recursive CTE
-                    await cur.execute(
-                        _SUBTREE_IDS_SQL,
-                        (target_id, req.include_target, target_id),
-                    )
-                    subtree_rows = await cur.fetchall()
-                    all_ids: list[UUID] = [r["delegation_id"] for r in subtree_rows]
-                    all_jtis: list[str] = [r["token_jti"] for r in subtree_rows]
-                    unrevoked_ids: list[UUID] = [
-                        r["delegation_id"]
-                        for r in subtree_rows
-                        if r["status"] != DelegationStatus.REVOKED.value
-                    ]
-
-                    # 4. Already-revoked branch (or include_target=False with 0 descendants)
-                    if not unrevoked_ids:
                         await cur.execute(
-                            """
-                            SELECT seq, event_id, root_delegation_id, target_delegation_id,
-                                   revoked_delegation_ids, revoked_jtis, preserved_sibling_count,
-                                   t0_committed_ns, t1_generated_ns
-                            FROM revocation_events
-                            WHERE target_delegation_id = %s
-                            ORDER BY seq DESC
-                            LIMIT 1
-                            """,
+                            "SELECT root_delegation_id FROM delegations WHERE delegation_id = %s",
                             (target_id,),
                         )
-                        prior = await cur.fetchone()
-                        if prior is not None:
-                            return _event_row_to_response(prior, idempotent_replay=True), None
+                        root_lookup = await cur.fetchone()
+                        if root_lookup is None:
+                            raise DelegationNotFoundError(f"Delegation {target_id} not found")
+                        root_id: UUID = root_lookup["root_delegation_id"]
 
                         await cur.execute(
-                            "SELECT COALESCE(MAX(seq), 0) AS head_seq FROM revocation_events"
+                            "SELECT delegation_id FROM delegations WHERE delegation_id = %s FOR UPDATE",
+                            (root_id,),
                         )
-                        head_row = await cur.fetchone()
-                        head_seq = max(int(head_row["head_seq"]) if head_row else 0, 1)
+                        await cur.execute(
+                            "SELECT delegation_id, root_delegation_id, status FROM delegations WHERE delegation_id = %s FOR UPDATE",
+                            (target_id,),
+                        )
+                        target_row = await cur.fetchone()
+                        if target_row is None:
+                            raise DelegationNotFoundError(f"Delegation {target_id} not found")
+
+                        # 3. Resolve target + descendants via recursive CTE
+                        await cur.execute(
+                            _SUBTREE_IDS_SQL,
+                            (target_id, req.include_target, target_id),
+                        )
+                        subtree_rows = await cur.fetchall()
+                        all_ids: list[UUID] = [r["delegation_id"] for r in subtree_rows]
+                        all_jtis: list[str] = [r["token_jti"] for r in subtree_rows]
+                        unrevoked_ids: list[UUID] = [
+                            r["delegation_id"]
+                            for r in subtree_rows
+                            if r["status"] != DelegationStatus.REVOKED.value
+                        ]
+
+                        # 4. Already-revoked branch (or include_target=False with 0 descendants)
+                        if not unrevoked_ids:
+                            await cur.execute(
+                                """
+                                SELECT seq, event_id, root_delegation_id, target_delegation_id,
+                                       revoked_delegation_ids, revoked_jtis, preserved_sibling_count,
+                                       t0_committed_ns, t1_generated_ns
+                                FROM revocation_events
+                                WHERE target_delegation_id = %s
+                                ORDER BY seq DESC
+                                LIMIT 1
+                                """,
+                                (target_id,),
+                            )
+                            prior = await cur.fetchone()
+                            if prior is not None:
+                                return _event_row_to_response(prior, idempotent_replay=True), None
+
+                            await cur.execute(
+                                "SELECT COALESCE(MAX(seq), 0) AS head_seq FROM revocation_events"
+                            )
+                            head_row = await cur.fetchone()
+                            head_seq = int(head_row["head_seq"]) if head_row else 0
+                            await cur.execute(
+                                """
+                                SELECT COUNT(*) AS cnt
+                                FROM delegations
+                                WHERE root_delegation_id = %s
+                                  AND status = 'ACTIVE'
+                                  AND NOT (delegation_id = ANY(%s))
+                                """,
+                                (root_id, all_ids),
+                            )
+                            sib_row = await cur.fetchone()
+                            preserved_count = int(sib_row["cnt"]) if sib_row else 0
+                            now_ns = time.time_ns()
+                            return (
+                                RevokeBranchResponse(
+                                    event_id=uuid4(),
+                                    seq=head_seq,
+                                    root_delegation_id=root_id,
+                                    target_delegation_id=target_id,
+                                    revoked_delegation_ids=all_ids,
+                                    revoked_jtis=all_jtis,
+                                    preserved_sibling_count=preserved_count,
+                                    t0_committed_ns=now_ns,
+                                    t1_generated_ns=now_ns,
+                                    idempotent_replay=True,
+                                ),
+                                None,
+                            )
+
+                        # 5. Mark target + descendants REVOKED
+                        await cur.execute(
+                            """
+                            UPDATE delegations
+                            SET status = 'REVOKED',
+                                revoked_at = NOW(),
+                                revocation_reason = %s,
+                                updated_at = NOW()
+                            WHERE delegation_id = ANY(%s)
+                              AND status <> 'REVOKED'
+                            """,
+                            (req.reason.value, unrevoked_ids),
+                        )
+
+                        # 6. Count preserved active siblings in the same root tree
                         await cur.execute(
                             """
                             SELECT COUNT(*) AS cnt
@@ -433,117 +523,103 @@ class PostgresBrokerRepository:
                         )
                         sib_row = await cur.fetchone()
                         preserved_count = int(sib_row["cnt"]) if sib_row else 0
-                        now_ns = time.time_ns()
-                        return (
-                            RevokeBranchResponse(
-                                event_id=uuid4(),
-                                seq=head_seq,
-                                root_delegation_id=root_id,
-                                target_delegation_id=target_id,
-                                revoked_delegation_ids=all_ids,
-                                revoked_jtis=all_jtis,
-                                preserved_sibling_count=preserved_count,
-                                t0_committed_ns=now_ns,
-                                t1_generated_ns=now_ns,
-                                idempotent_replay=True,
-                            ),
-                            None,
+
+                        # 7. Record timestamps, persist revocation_event, return monotonic seq
+                        t0_committed_ns = time.time_ns()
+                        event_id = uuid4()
+                        event_type = map_event_type(req.reason, len(all_ids))
+                        t1_generated_ns = time.time_ns()
+
+                        try:
+                            await cur.execute(
+                                """
+                                INSERT INTO revocation_events (
+                                    event_id, event_type, root_delegation_id, target_delegation_id,
+                                    include_target, revoked_delegation_ids, revoked_jtis,
+                                    preserved_sibling_count, reason, initiated_by, correlation_id,
+                                    t0_committed_ns, t1_generated_ns, idempotency_key
+                                ) VALUES (
+                                    %s, %s, %s, %s,
+                                    %s, %s, %s,
+                                    %s, %s, %s, %s,
+                                    %s, %s, %s
+                                )
+                                ON CONFLICT (idempotency_key) DO NOTHING
+                                RETURNING seq
+                                """,
+                                (
+                                    event_id,
+                                    event_type.value,
+                                    root_id,
+                                    target_id,
+                                    req.include_target,
+                                    Jsonb([str(x) for x in all_ids]),
+                                    Jsonb(all_jtis),
+                                    preserved_count,
+                                    req.reason.value,
+                                    req.initiated_by,
+                                    req.correlation_id,
+                                    t0_committed_ns,
+                                    t1_generated_ns,
+                                    req.idempotency_key,
+                                ),
+                            )
+                        except psycopg.errors.UniqueViolation as exc:
+                            if req.idempotency_key is not None:
+                                raise _IdempotencyConflict() from exc
+                            raise
+
+                        seq_row = await cur.fetchone()
+                        if seq_row is None:
+                            if req.idempotency_key is not None:
+                                raise _IdempotencyConflict()
+                            raise BrokerRepositoryError(
+                                "Failed to insert revocation event: no sequence returned"
+                            )
+                        seq = int(seq_row["seq"])
+
+                        response = RevokeBranchResponse(
+                            event_id=event_id,
+                            seq=seq,
+                            root_delegation_id=root_id,
+                            target_delegation_id=target_id,
+                            revoked_delegation_ids=all_ids,
+                            revoked_jtis=all_jtis,
+                            preserved_sibling_count=preserved_count,
+                            t0_committed_ns=t0_committed_ns,
+                            t1_generated_ns=t1_generated_ns,
+                            idempotent_replay=False,
                         )
-
-                    # 5. Mark target + descendants REVOKED
-                    await cur.execute(
-                        """
-                        UPDATE delegations
-                        SET status = 'REVOKED',
-                            revoked_at = NOW(),
-                            revocation_reason = %s,
-                            updated_at = NOW()
-                        WHERE delegation_id = ANY(%s)
-                          AND status <> 'REVOKED'
-                        """,
-                        (req.reason.value, unrevoked_ids),
-                    )
-
-                    # 6. Count preserved active siblings in the same root tree
-                    await cur.execute(
-                        """
-                        SELECT COUNT(*) AS cnt
-                        FROM delegations
-                        WHERE root_delegation_id = %s
-                          AND status = 'ACTIVE'
-                          AND NOT (delegation_id = ANY(%s))
-                        """,
-                        (root_id, all_ids),
-                    )
-                    sib_row = await cur.fetchone()
-                    preserved_count = int(sib_row["cnt"]) if sib_row else 0
-
-                    # 7. Record timestamps, persist revocation_event, return monotonic seq
-                    t0_committed_ns = time.time_ns()
-                    event_id = uuid4()
-                    event_type = map_event_type(req.reason, len(all_ids))
-                    t1_generated_ns = time.time_ns()
-
-                    await cur.execute(
-                        """
-                        INSERT INTO revocation_events (
-                            event_id, event_type, root_delegation_id, target_delegation_id,
-                            include_target, revoked_delegation_ids, revoked_jtis,
-                            preserved_sibling_count, reason, initiated_by, correlation_id,
-                            t0_committed_ns, t1_generated_ns, idempotency_key
-                        ) VALUES (
-                            %s, %s, %s, %s,
-                            %s, %s, %s,
-                            %s, %s, %s, %s,
-                            %s, %s, %s
+                        caep_event = CAEPStreamEvent(
+                            event_id=event_id,
+                            seq=seq,
+                            event_type=event_type,
+                            root_delegation_id=root_id,
+                            revoked_delegation_ids=all_ids,
+                            revoked_jtis=all_jtis,
+                            t0_committed_ns=t0_committed_ns,
+                            t1_generated_ns=t1_generated_ns,
+                            reason=req.reason.value,
                         )
-                        RETURNING seq
+                        return response, caep_event
+            except _IdempotencyConflict:
+                async with conn.cursor(row_factory=dict_row) as cur:
+                    await cur.execute(
+                        """
+                        SELECT seq, event_id, root_delegation_id, target_delegation_id,
+                               revoked_delegation_ids, revoked_jtis, preserved_sibling_count,
+                               t0_committed_ns, t1_generated_ns
+                        FROM revocation_events
+                        WHERE idempotency_key = %s
                         """,
-                        (
-                            event_id,
-                            event_type.value,
-                            root_id,
-                            target_id,
-                            req.include_target,
-                            Jsonb([str(x) for x in all_ids]),
-                            Jsonb(all_jtis),
-                            preserved_count,
-                            req.reason.value,
-                            req.initiated_by,
-                            req.correlation_id,
-                            t0_committed_ns,
-                            t1_generated_ns,
-                            req.idempotency_key,
-                        ),
+                        (req.idempotency_key,),
                     )
-                    seq_row = await cur.fetchone()
-                    assert seq_row is not None
-                    seq = int(seq_row["seq"])
-
-                    response = RevokeBranchResponse(
-                        event_id=event_id,
-                        seq=seq,
-                        root_delegation_id=root_id,
-                        target_delegation_id=target_id,
-                        revoked_delegation_ids=all_ids,
-                        revoked_jtis=all_jtis,
-                        preserved_sibling_count=preserved_count,
-                        t0_committed_ns=t0_committed_ns,
-                        t1_generated_ns=t1_generated_ns,
-                        idempotent_replay=False,
-                    )
-                    caep_event = CAEPStreamEvent(
-                        event_id=event_id,
-                        seq=seq,
-                        event_type=event_type,
-                        root_delegation_id=root_id,
-                        revoked_delegation_ids=all_ids,
-                        revoked_jtis=all_jtis,
-                        t0_committed_ns=t0_committed_ns,
-                        t1_generated_ns=t1_generated_ns,
-                        reason=req.reason.value,
-                    )
-                    return response, caep_event
+                    existing = await cur.fetchone()
+                    if existing is None:
+                        raise BrokerRepositoryError(
+                            f"Idempotency conflict for key {req.idempotency_key!r}, but no row found"
+                        )
+                    return _event_row_to_response(existing, idempotent_replay=True), None
 
     async def get_events_since(self, last_seq: int) -> list[CAEPStreamEvent]:
         async with self._pool.connection() as conn:
@@ -564,23 +640,27 @@ class PostgresBrokerRepository:
 
     async def get_snapshot(self) -> EventsSnapshotResponse:
         async with self._pool.connection() as conn:
-            async with conn.cursor(row_factory=dict_row) as cur:
-                await cur.execute("SELECT COALESCE(MAX(seq), 0) AS head_seq FROM revocation_events")
-                head_row = await cur.fetchone()
-                head_seq = int(head_row["head_seq"]) if head_row else 0
+            async with conn.transaction():
+                async with conn.cursor(row_factory=dict_row) as cur:
+                    await cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+                    await cur.execute(
+                        "SELECT COALESCE(MAX(seq), 0) AS head_seq FROM revocation_events"
+                    )
+                    head_row = await cur.fetchone()
+                    head_seq = int(head_row["head_seq"]) if head_row else 0
 
-                await cur.execute(
-                    """
-                    SELECT delegation_id, token_jti
-                    FROM delegations
-                    WHERE status = 'REVOKED'
-                    ORDER BY revoked_at ASC NULLS LAST, delegation_id ASC
-                    """
-                )
-                rows = await cur.fetchall()
-                return EventsSnapshotResponse(
-                    head_seq=head_seq,
-                    revoked_delegation_ids=[r["delegation_id"] for r in rows],
-                    revoked_jtis=[r["token_jti"] for r in rows],
-                    server_time_ns=time.time_ns(),
-                )
+                    await cur.execute(
+                        """
+                        SELECT delegation_id, token_jti
+                        FROM delegations
+                        WHERE status = 'REVOKED'
+                        ORDER BY revoked_at ASC NULLS LAST, delegation_id ASC
+                        """
+                    )
+                    rows = await cur.fetchall()
+                    return EventsSnapshotResponse(
+                        head_seq=head_seq,
+                        revoked_delegation_ids=[r["delegation_id"] for r in rows],
+                        revoked_jtis=[r["token_jti"] for r in rows],
+                        server_time_ns=time.time_ns(),
+                    )
