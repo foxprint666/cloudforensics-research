@@ -11,6 +11,7 @@ import httpx
 import jwt
 
 from .config import SimulatorConfig
+from .dpop import DPoPKeyPair
 
 TOKEN_EXCHANGE_GRANT = "urn:ietf:params:oauth:grant-type:token-exchange"
 ACCESS_TOKEN_TYPE = "urn:ietf:params:oauth:token-type:access_token"
@@ -31,6 +32,7 @@ class TokenClaims:
     issued_at: datetime
     expires_at: datetime
     azp: str | None = None
+    dpop_jkt: str | None = None
 
 
 @dataclass(frozen=True)
@@ -66,6 +68,8 @@ def extract_token_claims(raw_token: str) -> TokenClaims:
     iss = str(payload.get("iss") or "http://keycloak:8080/realms/arch03")
     scope = str(payload.get("scope") or "")
     azp = str(payload["azp"]) if payload.get("azp") else None
+    cnf = payload.get("cnf")
+    dpop_jkt = str(cnf["jkt"]) if isinstance(cnf, dict) and cnf.get("jkt") else None
 
     iat_epoch = int(payload.get("iat", 0))
     exp_epoch = int(payload.get("exp", iat_epoch + 900))
@@ -81,6 +85,7 @@ def extract_token_claims(raw_token: str) -> TokenClaims:
         issued_at=issued_at,
         expires_at=expires_at,
         azp=azp,
+        dpop_jkt=dpop_jkt,
     )
 
 
@@ -97,6 +102,7 @@ class KeycloakClient:
         password: str | None = None,
         client_id: str = "agent-a",
         scope: str = "openid",
+        dpop_key: DPoPKeyPair | None = None,
     ) -> IssuedToken:
         """Obtain initial OIDC access token for the human principal via password grant."""
         creds = self._config.clients[client_id]
@@ -108,10 +114,16 @@ class KeycloakClient:
             "password": password or self._config.human_password,
             "scope": scope,
         }
+        headers = {"Content-Type": "application/x-www-form-urlencoded"}
+        if dpop_key is not None:
+            headers["DPoP"] = dpop_key.build_proof(
+                htm="POST",
+                htu=self._config.keycloak_token_url,
+            )
         resp = await self._http.post(
             self._config.keycloak_token_url,
             data=data,
-            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            headers=headers,
         )
         resp.raise_for_status()
         body = resp.json()
@@ -129,6 +141,7 @@ class KeycloakClient:
         subject_token: str,
         target_audience: str,
         scope: str | None = None,
+        dpop_key: DPoPKeyPair | None = None,
     ) -> IssuedToken:
         """Perform RFC 8693 Token Exchange for a downstream agent audience."""
         creds = self._config.clients[acting_client_id]
@@ -144,10 +157,16 @@ class KeycloakClient:
         if scope:
             data["scope"] = scope
 
+        headers = {"Content-Type": "application/x-www-form-urlencoded"}
+        if dpop_key is not None:
+            headers["DPoP"] = dpop_key.build_proof(
+                htm="POST",
+                htu=self._config.keycloak_token_url,
+            )
         resp = await self._http.post(
             self._config.keycloak_token_url,
             data=data,
-            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            headers=headers,
         )
         resp.raise_for_status()
         body = resp.json()

@@ -19,6 +19,7 @@ from architecture_03.shared.models.events import (
 
 from .broker_client import BrokerClient
 from .config import SimulatorConfig
+from .dpop import DPoPKeyPair
 from .gateway_client import GatewayCallOutcome, GatewayClient
 from .keycloak_client import IssuedToken, KeycloakClient
 
@@ -31,6 +32,7 @@ class DelegationNode:
     root_delegation_id: UUID
     token: IssuedToken
     record: DelegationRecord
+    dpop_key: DPoPKeyPair | None = None
 
 
 @dataclass(frozen=True)
@@ -64,6 +66,11 @@ class MultiAgentOrchestrator:
         self.keycloak = KeycloakClient(self.config, self._http)
         self.broker = BrokerClient(self.config, self._http)
         self.gateway = GatewayClient(self.config, self._http)
+        self.agent_keys: dict[str, DPoPKeyPair] = (
+            {cid: DPoPKeyPair() for cid in self.config.clients}
+            if self.config.use_dpop
+            else {}
+        )
 
     async def __aenter__(self) -> MultiAgentOrchestrator:
         return self
@@ -82,7 +89,9 @@ class MultiAgentOrchestrator:
         act_chain: list[str],
         correlation_id: str,
         register_with_broker: bool,
+        dpop_key: DPoPKeyPair | None = None,
     ) -> DelegationNode:
+        dpop_jkt = token.claims.dpop_jkt or (dpop_key.jkt if dpop_key is not None else None)
         req = DelegationCreateRequest(
             delegation_id=delegation_id,
             parent_delegation_id=parent_delegation_id,
@@ -95,6 +104,7 @@ class MultiAgentOrchestrator:
             token_fingerprint_sha256=token.fingerprint_sha256,
             scope=token.claims.scope,
             act_chain=act_chain,
+            dpop_jkt=dpop_jkt,
             issued_at=token.claims.issued_at,
             expires_at=token.claims.expires_at,
             correlation_id=correlation_id,
@@ -114,6 +124,7 @@ class MultiAgentOrchestrator:
                 token_fingerprint_sha256=req.token_fingerprint_sha256,
                 scope=req.scope,
                 act_chain=req.act_chain,
+                dpop_jkt=req.dpop_jkt,
                 issued_at=req.issued_at,
                 expires_at=req.expires_at,
                 status=DelegationStatus.ACTIVE,
@@ -126,6 +137,7 @@ class MultiAgentOrchestrator:
             root_delegation_id=root_delegation_id,
             token=token,
             record=record,
+            dpop_key=dpop_key,
         )
 
     async def build_delegation_tree(
@@ -135,9 +147,10 @@ class MultiAgentOrchestrator:
     ) -> DelegationTree:
         """Mint real Keycloak OIDC + RFC 8693 tokens and register the full 5-node DAG."""
         corr = correlation_id or f"sim-{uuid4().hex[:12]}"
+        key_a = self.agent_keys.get("agent-a")
 
         human_id = uuid4()
-        human_tok = await self.keycloak.authenticate_human()
+        human_tok = await self.keycloak.authenticate_human(dpop_key=key_a)
         human_node = await self._register_hop(
             actor_name=self.config.human_username,
             token=human_tok,
@@ -147,6 +160,7 @@ class MultiAgentOrchestrator:
             act_chain=[self.config.human_username],
             correlation_id=corr,
             register_with_broker=register_with_broker,
+            dpop_key=key_a,
         )
 
         agent_a_id = uuid4()
@@ -154,6 +168,7 @@ class MultiAgentOrchestrator:
             acting_client_id="agent-a",
             subject_token=human_tok.raw_token,
             target_audience="mcp-gateway",
+            dpop_key=key_a,
         )
         agent_a_node = await self._register_hop(
             actor_name="agent-a",
@@ -164,6 +179,7 @@ class MultiAgentOrchestrator:
             act_chain=[self.config.human_username, "agent-a"],
             correlation_id=corr,
             register_with_broker=register_with_broker,
+            dpop_key=key_a,
         )
 
         agent_b_id = uuid4()
@@ -171,6 +187,7 @@ class MultiAgentOrchestrator:
             acting_client_id="agent-a",
             subject_token=agent_a_tok.raw_token,
             target_audience="agent-b",
+            dpop_key=key_a,
         )
         agent_b_node = await self._register_hop(
             actor_name="agent-b",
@@ -181,6 +198,7 @@ class MultiAgentOrchestrator:
             act_chain=[self.config.human_username, "agent-a", "agent-b"],
             correlation_id=corr,
             register_with_broker=register_with_broker,
+            dpop_key=key_a,
         )
 
         agent_d_id = uuid4()
@@ -188,6 +206,7 @@ class MultiAgentOrchestrator:
             acting_client_id="agent-a",
             subject_token=agent_a_tok.raw_token,
             target_audience="agent-d",
+            dpop_key=key_a,
         )
         agent_d_node = await self._register_hop(
             actor_name="agent-d",
@@ -198,6 +217,7 @@ class MultiAgentOrchestrator:
             act_chain=[self.config.human_username, "agent-a", "agent-d"],
             correlation_id=corr,
             register_with_broker=register_with_broker,
+            dpop_key=key_a,
         )
 
         agent_c_id = uuid4()
@@ -205,6 +225,7 @@ class MultiAgentOrchestrator:
             acting_client_id="agent-b",
             subject_token=agent_b_tok.raw_token,
             target_audience="agent-c",
+            dpop_key=agent_b_node.dpop_key,
         )
         agent_c_node = await self._register_hop(
             actor_name="agent-c",
@@ -215,6 +236,7 @@ class MultiAgentOrchestrator:
             act_chain=[self.config.human_username, "agent-a", "agent-b", "agent-c"],
             correlation_id=corr,
             register_with_broker=register_with_broker,
+            dpop_key=agent_b_node.dpop_key,
         )
 
         return DelegationTree(
@@ -241,6 +263,7 @@ class MultiAgentOrchestrator:
             acting_client_id=acting_client_id,
             subject_token=parent_node.token.raw_token,
             target_audience=target_audience,
+            dpop_key=parent_node.dpop_key,
         )
         return await self._register_hop(
             actor_name=child_name,
@@ -251,6 +274,7 @@ class MultiAgentOrchestrator:
             act_chain=[*parent_node.record.act_chain, child_name],
             correlation_id=correlation_id,
             register_with_broker=register_with_broker,
+            dpop_key=parent_node.dpop_key,
         )
 
     async def call_tool_as(
@@ -267,6 +291,7 @@ class MultiAgentOrchestrator:
             arguments=arguments,
             correlation_id=corr,
             delegation_id=node.delegation_id,
+            dpop_key=node.dpop_key,
         )
 
     async def revoke_node(

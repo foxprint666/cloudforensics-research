@@ -14,14 +14,16 @@ from __future__ import annotations
 
 import logging
 import time
+from collections import OrderedDict
 from contextlib import asynccontextmanager
 from typing import Any
 
 import httpx
-from fastapi import FastAPI, Header
+from fastapi import FastAPI, Header, Request
 from fastapi.responses import JSONResponse
 
 from .config import GatewaySettings
+from .dpop import DPoPReplayCache, DPoPValidationError, verify_dpop_proof
 from .jwks_client import JWKSClient, TokenValidationError, VerifiedTokenClaims, verify_bearer_jwt
 from .revocation_cache import RevocationFilterCache
 from .schemas import (
@@ -32,6 +34,7 @@ from .schemas import (
     ToolCallRequest,
     ToolCallResponse,
 )
+from .set_verifier import SETVerifier
 from .sse_sync import SSESyncWorker
 
 logger = logging.getLogger("mcp-gateway")
@@ -44,13 +47,16 @@ def _configure_logging(level_name: str) -> None:
     )
 
 
-def _extract_bearer_token(authorization: str | None) -> str | None:
+def _extract_auth_token(authorization: str | None) -> tuple[str, str] | None:
     if not authorization:
         return None
     parts = authorization.strip().split(" ", 1)
-    if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1].strip():
+    if len(parts) != 2 or not parts[1].strip():
         return None
-    return parts[1].strip()
+    scheme = parts[0].lower()
+    if scheme not in ("bearer", "dpop"):
+        return None
+    return scheme, parts[1].strip()
 
 
 def _deny_response(
@@ -77,7 +83,15 @@ def _deny_response(
         error=error,
         resource_audit=None,
     )
-    return JSONResponse(status_code=http_status, content=body.model_dump(mode="json"))
+    return JSONResponse(
+        status_code=http_status,
+        content=body.model_dump(mode="json"),
+        headers=(
+            {"WWW-Authenticate": 'DPoP error="invalid_dpop_proof"'}
+            if decision == EnforcementDecision.DENY_DPOP
+            else None
+        ),
+    )
 
 
 def create_app(
@@ -91,6 +105,7 @@ def create_app(
     _configure_logging(cfg.log_level)
 
     cache = RevocationFilterCache()
+    dpop_replay_cache = DPoPReplayCache(max_entries=cfg.dpop_replay_cache_max_entries)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -103,16 +118,34 @@ def create_app(
             http_client,
             cache_ttl_sec=cfg.jwks_cache_ttl_sec,
         )
+        broker_jwks_client = JWKSClient(
+            cfg.broker_jwks_url,
+            http_client,
+            cache_ttl_sec=cfg.jwks_cache_ttl_sec,
+            min_refresh_interval_sec=1.0,
+        )
+        set_verifier = SETVerifier(
+            jwks_client=broker_jwks_client,
+            allowed_issuers=cfg.set_allowed_issuers,
+            expected_audience=cfg.set_expected_audience,
+            max_age_sec=cfg.set_max_age_sec,
+            clock_skew_sec=cfg.set_clock_skew_sec,
+        )
         sse_worker = SSESyncWorker(
             cache=cache,
             http_client=http_client,
             sse_url=cfg.broker_sse_url,
             snapshot_url=cfg.broker_snapshot_url,
             sse_heartbeat_sec=cfg.sse_heartbeat_sec,
+            set_verifier=set_verifier,
+            require_signed_set=cfg.require_signed_set,
         )
         app.state.http_client = http_client
         app.state.jwks_client = jwks_client
+        app.state.broker_jwks_client = broker_jwks_client
+        app.state.set_verifier = set_verifier
         app.state.sse_worker = sse_worker
+        app.state.dpop_replay_cache = dpop_replay_cache
 
         if cfg.enforcement_mode == EnforcementMode.BROKER_SSE and enable_background_sse:
             sse_worker.start()
@@ -130,6 +163,7 @@ def create_app(
     )
     app.state.settings = cfg
     app.state.cache = cache
+    app.state.introspect_cache = IntrospectTTLCache(ttl_ms=cfg.introspect_cache_ttl_ms)
 
     @app.get("/")
     @app.get("/healthz")
@@ -179,17 +213,22 @@ def create_app(
             "stale": stale,
             "revoked_count": cache.revoked_count,
             "sse_connected": cache.sse_connected,
+            "introspect_cache_ttl_ms": cfg.introspect_cache_ttl_ms,
+            "introspect_cache_hits": app.state.introspect_cache.hits,
+            "introspect_cache_misses": app.state.introspect_cache.misses,
         }
 
     @app.post("/mcp/tools/call")
     async def mcp_tools_call(
+        request: Request,
         payload: ToolCallRequest,
         authorization: str | None = Header(default=None, alias="Authorization"),
+        dpop_proof: str | None = Header(default=None, alias="DPoP"),
         x_delegation_id: str | None = Header(default=None, alias="X-Delegation-Id"),
     ) -> JSONResponse:
         t_start_mono_ns = time.monotonic_ns()
-        token = _extract_bearer_token(authorization)
-        if token is None:
+        extracted = _extract_auth_token(authorization)
+        if extracted is None:
             return _deny_response(
                 correlation_id=payload.correlation_id,
                 tool_name=payload.tool_name,
@@ -199,6 +238,7 @@ def create_app(
                 error="missing_bearer_token",
                 t_start_mono_ns=t_start_mono_ns,
             )
+        auth_scheme, token = extracted
 
         jwks_client: JWKSClient = app.state.jwks_client
         http_client: httpx.AsyncClient = app.state.http_client
@@ -240,6 +280,72 @@ def create_app(
                 error=exc.reason,
                 t_start_mono_ns=t_start_mono_ns,
             )
+
+        # 2b. RFC 9449 DPoP enforcement & downgrade guard
+        if auth_scheme == "bearer":
+            if claims.dpop_jkt is not None:
+                return _deny_response(
+                    correlation_id=payload.correlation_id,
+                    tool_name=payload.tool_name,
+                    mode=cfg.enforcement_mode,
+                    decision=EnforcementDecision.DENY_DPOP,
+                    http_status=401,
+                    error="dpop_downgrade_detected",
+                    t_start_mono_ns=t_start_mono_ns,
+                )
+            if cfg.require_dpop:
+                return _deny_response(
+                    correlation_id=payload.correlation_id,
+                    tool_name=payload.tool_name,
+                    mode=cfg.enforcement_mode,
+                    decision=EnforcementDecision.DENY_DPOP,
+                    http_status=401,
+                    error="unconstrained_bearer_rejected",
+                    t_start_mono_ns=t_start_mono_ns,
+                )
+        elif auth_scheme == "dpop":
+            if claims.dpop_jkt is None:
+                return _deny_response(
+                    correlation_id=payload.correlation_id,
+                    tool_name=payload.tool_name,
+                    mode=cfg.enforcement_mode,
+                    decision=EnforcementDecision.DENY_DPOP,
+                    http_status=401,
+                    error="token_missing_cnf_jkt",
+                    t_start_mono_ns=t_start_mono_ns,
+                )
+            if not dpop_proof:
+                return _deny_response(
+                    correlation_id=payload.correlation_id,
+                    tool_name=payload.tool_name,
+                    mode=cfg.enforcement_mode,
+                    decision=EnforcementDecision.DENY_DPOP,
+                    http_status=401,
+                    error="missing_dpop_proof",
+                    t_start_mono_ns=t_start_mono_ns,
+                )
+            expected_htu = cfg.dpop_expected_htu or str(request.url)
+            try:
+                verify_dpop_proof(
+                    dpop_proof,
+                    access_token=token,
+                    expected_jkt=claims.dpop_jkt,
+                    expected_htm=request.method,
+                    expected_htu=expected_htu,
+                    replay_cache=dpop_replay_cache,
+                    max_age_sec=cfg.dpop_max_age_sec,
+                    clock_skew_sec=cfg.dpop_clock_skew_sec,
+                )
+            except DPoPValidationError as exc:
+                return _deny_response(
+                    correlation_id=payload.correlation_id,
+                    tool_name=payload.tool_name,
+                    mode=cfg.enforcement_mode,
+                    decision=EnforcementDecision.DENY_DPOP,
+                    http_status=401,
+                    error=exc.reason,
+                    t_start_mono_ns=t_start_mono_ns,
+                )
 
         x_del_clean = x_delegation_id.strip() if x_delegation_id else None
         x_del_clean = x_del_clean or None
@@ -285,13 +391,21 @@ def create_app(
                 )
 
         elif cfg.enforcement_mode == EnforcementMode.RFC7662_INTROSPECT:
-            denied = await _enforce_rfc7662(
-                http_client=http_client,
-                cfg=cfg,
-                token=token,
-                claims=claims,
-                delegation_id=effective_delegation_id,
-            )
+            intro_cache: IntrospectTTLCache = app.state.introspect_cache
+            cache_key = (claims.jti, effective_delegation_id or "")
+            cached_hit, cached_denied = intro_cache.get(cache_key)
+            if cached_hit:
+                denied = cached_denied
+            else:
+                denied = await _enforce_rfc7662(
+                    http_client=http_client,
+                    cfg=cfg,
+                    token=token,
+                    claims=claims,
+                    delegation_id=effective_delegation_id,
+                )
+                if denied is None or denied[0] != EnforcementDecision.FAIL_CLOSED_503:
+                    intro_cache.put(cache_key, denied)
             if denied is not None:
                 decision, reason = denied
                 deny_status = 503 if decision == EnforcementDecision.FAIL_CLOSED_503 else 401
@@ -370,6 +484,42 @@ def create_app(
         return JSONResponse(status_code=200, content=response.model_dump(mode="json"))
 
     return app
+
+
+class IntrospectTTLCache:
+    """Bounded TTL cache for RFC 7662 introspection + broker check results."""
+
+    def __init__(self, ttl_ms: int = 0, max_entries: int = 100_000) -> None:
+        self.ttl_ns = max(0, ttl_ms) * 1_000_000
+        self.max_entries = max(1, max_entries)
+        self._entries: OrderedDict[tuple[str, str], tuple[int, tuple[EnforcementDecision, str] | None]] = OrderedDict()
+        self.hits = 0
+        self.misses = 0
+
+    def get(self, key: tuple[str, str]) -> tuple[bool, tuple[EnforcementDecision, str] | None]:
+        if self.ttl_ns <= 0:
+            return False, None
+        entry = self._entries.get(key)
+        if entry is None:
+            self.misses += 1
+            return False, None
+        expires_at_ns, value = entry
+        if time.monotonic_ns() >= expires_at_ns:
+            self._entries.pop(key, None)
+            self.misses += 1
+            return False, None
+        self._entries.move_to_end(key)
+        self.hits += 1
+        return True, value
+
+    def put(self, key: tuple[str, str], value: tuple[EnforcementDecision, str] | None) -> None:
+        if self.ttl_ns <= 0:
+            return
+        expires_at_ns = time.monotonic_ns() + self.ttl_ns
+        self._entries[key] = (expires_at_ns, value)
+        self._entries.move_to_end(key)
+        while len(self._entries) > self.max_entries:
+            self._entries.popitem(last=False)
 
 
 async def _enforce_rfc7662(

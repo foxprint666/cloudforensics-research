@@ -12,6 +12,7 @@ import httpx
 from architecture_03.shared.models.events import ToolCallRequest, ToolCallResponse
 
 from .config import SimulatorConfig
+from .dpop import DPoPKeyPair
 
 
 @dataclass(frozen=True)
@@ -56,6 +57,7 @@ class GatewayClient:
         arguments: dict[str, Any] | None,
         correlation_id: str,
         delegation_id: UUID | None = None,
+        dpop_key: DPoPKeyPair | None = None,
     ) -> GatewayCallOutcome:
         req_model = ToolCallRequest(
             tool_name=tool_name,
@@ -63,13 +65,24 @@ class GatewayClient:
             correlation_id=correlation_id,
             delegation_id=delegation_id,
         )
-        headers = {"Authorization": f"Bearer {raw_token}"}
+        target_url = f"{self._gateway_url}/mcp/tools/call"
+        if dpop_key is not None:
+            headers = {
+                "Authorization": f"DPoP {raw_token}",
+                "DPoP": dpop_key.build_proof(
+                    htm="POST",
+                    htu=target_url,
+                    access_token=raw_token,
+                ),
+            }
+        else:
+            headers = {"Authorization": f"Bearer {raw_token}"}
         if delegation_id is not None:
             headers["X-Delegation-Id"] = str(delegation_id)
 
         t_start_ns = time.perf_counter_ns()
         resp = await self._http.post(
-            f"{self._gateway_url}/mcp/tools/call",
+            target_url,
             json=req_model.model_dump(mode="json"),
             headers=headers,
         )

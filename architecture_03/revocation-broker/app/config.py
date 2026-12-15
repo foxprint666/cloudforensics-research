@@ -25,6 +25,13 @@ class Settings:
     sse_heartbeat_sec: float
     schema_sql_path: Path
     broker_admin_key: str = ""
+    require_signed_set: bool = False
+    set_issuer: str = "http://revocation-broker:8001"
+    set_audience: str = "mcp-gateway"
+    set_ttl_sec: int = 300
+    set_signing_private_key_pem: str | None = None
+    set_signing_kid: str | None = None
+    set_previous_jwks_json: str | None = None
 
     @property
     def dsn(self) -> str:
@@ -51,4 +58,11 @@ class Settings:
             sse_heartbeat_sec=float(os.getenv("SSE_HEARTBEAT_SEC", "2")),
             schema_sql_path=Path(schema_override) if schema_override else _default_schema_path(),
             broker_admin_key=os.getenv("BROKER_ADMIN_KEY", ""),
+            require_signed_set=os.getenv("REQUIRE_SIGNED_SET", "false").lower() in ("1", "true", "yes"),
+            set_issuer=os.getenv("SET_ISSUER", "http://revocation-broker:8001"),
+            set_audience=os.getenv("SET_AUDIENCE", "mcp-gateway"),
+            set_ttl_sec=int(os.getenv("SET_TTL_SEC", "300")),
+            set_signing_private_key_pem=os.getenv("SET_SIGNING_PRIVATE_KEY_PEM"),
+            set_signing_kid=os.getenv("SET_SIGNING_KID"),
+            set_previous_jwks_json=os.getenv("SET_PREVIOUS_JWKS_JSON"),
         )

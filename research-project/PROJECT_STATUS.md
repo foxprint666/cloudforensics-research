@@ -1,20 +1,17 @@
 # Project Status
 
-**Last Updated**: 2026-12-12
-**Current Phase**: **Stage 8 (Experimental Analysis & Research Contribution Validation) Complete (`Verdict B. READY WITH ADDITIONAL EXPERIMENTS`)** — **Paused for User Decision on Verdict B Experiments (`E1`–`E4`) vs. Stage 9 / Arch 02**.
+**Last Updated**: 2026-12-15
+**Current Phase**: **Stage 9 (Targeted Experimental Validation — E1–E4) Complete (`Verdict B. READY FOR PAPER DRAFTING WITH EXPLICIT LIMITATIONS`)**.
 
 ## Stage Progress
 | Stage | Name | Status | Notes |
 | :--- | :--- | :--- | :--- |
-| 00–07.1 | Charter through Arch 03 Hardening & Revalidation | Complete | All Stage 0–7.1 deliverables verified (`6/6` Stage 7.1 suites green). |
-| 08 | Research Validation (`08_research_validation/`) | Complete | 11 core docs, `analysis_scripts/`, `figures/` (5 PNGs), `bibliography/` (23 sources), and 3 independent reviews (`#224`, `#225`, `#226`) complete (`TD-012`). |
-| 08b / 09 | Verdict B Experiments (`E1`–`E4`) vs. Stage 9 / Arch 02 | **Paused (Awaiting User Decision)** | User to decide whether to run Verdict B experiments (`E1`–`E4` for conference submission) or proceed to Arch 02 MVRD / Stage 9. |
-| 10–12 | Outreach, Papers, Final Roadmap | Not Started | Pending user decision / Stage 9. |
+| 00–08 | Charter through Stage 8 Research Validation | Complete | All Stage 0–8 deliverables verified. |
+| 09 | Targeted Experimental Validation (`09_targeted_experimental_validation/`) | **Complete** | E1 (`PASS WITH LIMITATIONS`), E2 (`PASS`), E3 (`PASS`), E4 (`PASS`), 4 PNG figures, 11 SHA-256 raw datasets, and 3 independent reviews complete (`STAGE_9_FINAL_REPORT.md`, `TD-013`). |
+| 10–12 | Paper Drafting, Outreach, Arch 02, Final Roadmap | **Next (Verdict B)** | Ready for academic paper drafting (`08_research_paper_outline.md` / `11_academic_research/`) with explicit Stage 9 limitations disclosed, or user-directed Arch 02 MVRD. |
 
-## Stage 8 Key Outcomes (`TD-012` / `STAGE_8_FINAL_REPORT.md`)
-- **Mathematical & Reproducibility Audit**: `recalculate_all.py` verified `0` CSV mismatches and `0.0000` recalculation diff across `32,000` requests/mode (`Exp C`), retiring Stage 7's `352.12x` gateway-only headline in favor of **`1.48x–2.93x` throughput** (median `2.155x`), **`1.41x–5.51x` p50 RTT** (median `2.61x`), **`0.85x–2.86x` p99 RTT** (median `1.40x`), and **`9.09x–821.30x` gateway-local p99** speedup.
-- **Novelty Rating**: **`Moderate`** in **Architecture**, **Integration**, and **Evaluation** (`C1` subtree serialization, `C2` fail-closed `503` SSE gateway, `C3` multi-layer RFC 7662 characterization); **`Low` / `Not established`** for fundamental algorithms or production readiness (`C4`).
-- **Section 14 Final Decision Gate — Verdict `B. READY WITH ADDITIONAL EXPERIMENTS`**:
-  - **P0 (`E1`)**: Runtime RFC 9449 DPoP + JWS-signed SETs (`RFC 8417`) overhead vs. RFC 7662.
-  - **P1 (`E2`, `E3`)**: Kernel `tc netem` WAN fault testing (`E2`) and `N >= 2` multi-gateway consistency skew (`E3`).
-  - **P2 (`E4` + Review Additions)**: `MAX_STALENESS_MS` sensitivity sweep + full raw latency vectors (`E4`), cached RFC 7662 / bounded-TTL baseline, and deep/wide single-root `FOR UPDATE` contention check.
+## Stage 9 E1–E4 Verified Outcomes (`TD-013` / `STAGE_9_FINAL_REPORT.md`)
+- **E1 (RFC 9449 DPoP & JWS-Signed RFC 8417 SETs — `PASS WITH LIMITATIONS`)**: `21/21` security/combined pytest tests passing (`1.31 s`); valid `perf_counter_ns()` deltas (`N=30` in-process ASGI): `+0.5783 ms` DPoP client RTT p50, `+0.2315 ms` SET sign+verify p50 (`gateway_overhead_ms` omitted due to Windows `time.monotonic_ns()` ~15.6 ms tick quantization).
+- **E2 (Kernel `tc netem` WAN — `PASS`)**: `10` scenarios (`2,600` tool calls, `50` propagation trials, `10` pause/unpause checks) with real `Tcp:RetransSegs` (`21`/`133` at `1%`/`5%` loss), `0` errors, `0` unauthorized accepts, `0` false `503`s (`0.000000 ms` raw-vector recalculation diff).
+- **E3 (Multi-Gateway Skew & `FOR UPDATE` Scaling — `PASS`)**: `N=2` replicas achieved `0.5498 ms` p50 skew (`2.5957 ms` max, `0/25` inversions); `tc u32` isolation of GW2 produced clean asymmetric `503` fail-closed; Part C scaled to `126`-node trees (`31.70 ms`), `0` leaks, and `1.73x` same-root serialization overhead.
+- **E4 (`MAX_STALENESS_MS` Sweep & Cached RFC 7662 — `PASS`)**: `500–5000 ms` at `0.2 s` heartbeat yielded `0.0%` false `503`s (`500 ms / 2.0 s` mismatch yielded `86.0%`); across `8,000` requests (`0.0` errors), `sse_local` (`51.10 RPS`, `37.68 ms` visibility, `0` stale accepts) beat uncached `rfc7662_introspect` (`31.74 RPS`, `1.61x`) and matched `rfc7662_cached` (`46.56–47.11 RPS`) while eliminating `16`/`141` stale accepts.
