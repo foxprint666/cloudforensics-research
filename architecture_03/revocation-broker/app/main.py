@@ -32,7 +32,14 @@ from .repository import (
     ParentDelegationRevokedError,
     PostgresBrokerRepository,
 )
-from .sse import SSEBroadcaster, format_sse_event, format_sse_heartbeat
+from .set_signer import SETKeyRing
+from .sse import (
+    SSEBroadcaster,
+    format_sse_event,
+    format_sse_heartbeat,
+    format_sse_heartbeat_set,
+    format_sse_set_event,
+)
 
 logger = logging.getLogger("revocation_broker")
 
@@ -42,16 +49,26 @@ def create_app(
     repository: BrokerRepository | None = None,
     broadcaster: SSEBroadcaster | None = None,
     settings: Settings | None = None,
+    keyring: SETKeyRing | None = None,
 ) -> FastAPI:
     """Create and configure the Revocation Broker FastAPI application."""
     cfg = settings or Settings.from_env()
     sse_broadcaster = broadcaster or SSEBroadcaster()
+    set_keyring = keyring or SETKeyRing(
+        issuer=cfg.set_issuer,
+        audience=cfg.set_audience,
+        ttl_sec=cfg.set_ttl_sec,
+        private_key_pem=cfg.set_signing_private_key_pem,
+        kid=cfg.set_signing_kid,
+        previous_jwks_json=cfg.set_previous_jwks_json,
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logging.basicConfig(level=getattr(logging, cfg.log_level.upper(), logging.INFO))
         app.state.settings = cfg
         app.state.broadcaster = sse_broadcaster
+        app.state.keyring = set_keyring
 
         if repository is not None:
             app.state.repo = repository
@@ -73,6 +90,9 @@ def create_app(
         version="0.1.0",
         lifespan=lifespan,
     )
+    app.state.settings = cfg
+    app.state.broadcaster = sse_broadcaster
+    app.state.keyring = set_keyring
 
     def _get_repo(request: Request) -> BrokerRepository:
         return request.app.state.repo
@@ -119,6 +139,21 @@ def create_app(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Invalid X-Broker-Admin-Key",
             )
+
+    @app.get("/.well-known/jwks.json", tags=["keys"])
+    async def jwks_discovery(request: Request) -> dict[str, object]:
+        kr: SETKeyRing = request.app.state.keyring
+        return kr.get_jwks()
+
+    @app.post(
+        "/api/v1/keys/rotate",
+        tags=["keys"],
+        dependencies=[Depends(require_broker_admin)],
+    )
+    async def rotate_signing_key(request: Request) -> dict[str, object]:
+        kr: SETKeyRing = request.app.state.keyring
+        new_kid = kr.rotate_key()
+        return {"active_kid": new_kid, "retained_kids": kr.retained_kids}
 
     @app.get("/", response_model=HealthResponse, tags=["health"])
     @app.get("/healthz", response_model=HealthResponse, tags=["health"])
@@ -259,6 +294,18 @@ def create_app(
         repo = _get_repo(request)
         broadcaster_inst = _get_broadcaster(request)
         heartbeat_sec = request.app.state.settings.sse_heartbeat_sec
+        use_signed_set = request.app.state.settings.require_signed_set
+        kr: SETKeyRing = request.app.state.keyring
+
+        def _fmt_event(ev):
+            return format_sse_set_event(ev, kr) if use_signed_set else format_sse_event(ev)
+
+        def _fmt_hb(head_seq: int) -> str:
+            return (
+                format_sse_heartbeat_set(kr, head_seq=head_seq)
+                if use_signed_set
+                else format_sse_heartbeat(head_seq=head_seq)
+            )
 
         async def event_generator() -> AsyncIterator[str]:
             async with broadcaster_inst.subscribe() as queue:
@@ -266,7 +313,7 @@ def create_app(
                 missed = await repo.get_events_since(last_sent_seq)
                 for ev in missed:
                     if ev.seq > last_sent_seq:
-                        yield format_sse_event(ev)
+                        yield _fmt_event(ev)
                         last_sent_seq = ev.seq
 
                 while True:
@@ -275,11 +322,11 @@ def create_app(
                     try:
                         ev = await asyncio.wait_for(queue.get(), timeout=heartbeat_sec)
                         if ev.seq > last_sent_seq:
-                            yield format_sse_event(ev)
+                            yield _fmt_event(ev)
                             last_sent_seq = ev.seq
                     except TimeoutError:
                         current_head_seq = max(last_sent_seq, broadcaster_inst.head_seq)
-                        yield format_sse_heartbeat(head_seq=current_head_seq)
+                        yield _fmt_hb(current_head_seq)
 
         return StreamingResponse(
             event_generator(),

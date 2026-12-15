@@ -420,6 +420,71 @@ def test_rfc7662_introspect_mode() -> None:
         assert seen_broker_admin_keys == ["test-broker-admin-key"]
 
 
+def test_rfc7662_cached_mode_hit_stale_window_and_ttl_expiry() -> None:
+    priv_key, jwks = _generate_rsa_keypair()
+    mock_resource = create_mock_resource_app()
+    upstream_transport = httpx.ASGITransport(app=mock_resource)
+    introspect_calls = 0
+    introspect_active = True
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal introspect_calls
+        url = str(request.url)
+        if url.endswith("/certs"):
+            return httpx.Response(200, json=jwks)
+        if url.endswith("/token/introspect"):
+            introspect_calls += 1
+            return httpx.Response(200, json={"active": introspect_active, "jti": "jti-cached-1"})
+        if "/api/v1/delegations/check" in url:
+            return httpx.Response(200, json={"revoked": False, "status": "ACTIVE"})
+        return await upstream_transport.handle_async_request(request)
+
+    from dataclasses import replace as _dc_replace
+    settings = _dc_replace(_make_settings("rfc7662_cached"), introspect_cache_ttl_ms=150)
+    gw_app = create_gateway_app(
+        settings,
+        enable_background_sse=False,
+        http_transport=httpx.MockTransport(handler),
+    )
+    tok = _mint_jwt(priv_key, jti="jti-cached-1", azp="agent-d")
+
+    with TestClient(gw_app) as client:
+        # 1. Cache miss -> calls /introspect
+        r1 = client.post(
+            "/mcp/tools/call",
+            json={"tool_name": "get_status", "arguments": {}, "correlation_id": "cached-1"},
+            headers={"Authorization": f"Bearer {tok}"},
+        )
+        assert r1.status_code == 200
+        assert introspect_calls == 1
+
+        # 2. Revoke upstream, but within TTL -> cache hit returns stale ALLOW
+        introspect_active = False
+        r2 = client.post(
+            "/mcp/tools/call",
+            json={"tool_name": "get_status", "arguments": {}, "correlation_id": "cached-2"},
+            headers={"Authorization": f"Bearer {tok}"},
+        )
+        assert r2.status_code == 200
+        assert introspect_calls == 1
+
+        # 3. Wait past TTL -> cache expires, refreshes /introspect, denies 401
+        time.sleep(0.2)
+        r3 = client.post(
+            "/mcp/tools/call",
+            json={"tool_name": "get_status", "arguments": {}, "correlation_id": "cached-3"},
+            headers={"Authorization": f"Bearer {tok}"},
+        )
+        assert r3.status_code == 401
+        assert r3.json()["decision"] == EnforcementDecision.DENY_REVOKED.value
+        assert introspect_calls == 2
+
+        st = client.get("/api/v1/gateway/status").json()
+        assert st["introspect_cache_ttl_ms"] == 150
+        assert st["introspect_cache_hits"] == 1
+        assert st["introspect_cache_misses"] == 2
+
+
 @pytest.mark.asyncio
 async def test_sse_sync_worker_snapshot_delta_and_gap_resync() -> None:
     del_1 = str(uuid4())

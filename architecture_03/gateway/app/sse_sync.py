@@ -17,6 +17,7 @@ import httpx
 
 from .revocation_cache import RevocationFilterCache
 from .schemas import GatewayDeltaSync
+from .set_verifier import SETValidationError, SETVerifier
 
 logger = logging.getLogger("mcp-gateway.sse")
 
@@ -32,12 +33,16 @@ class SSESyncWorker:
         sse_url: str,
         snapshot_url: str,
         sse_heartbeat_sec: float = 2.0,
+        set_verifier: SETVerifier | None = None,
+        require_signed_set: bool = False,
     ) -> None:
         self._cache = cache
         self._http_client = http_client
         self._sse_url = sse_url
         self._snapshot_url = snapshot_url
         self._sse_heartbeat_sec = sse_heartbeat_sec
+        self._set_verifier = set_verifier
+        self._require_signed_set = require_signed_set
         self._task: asyncio.Task[None] | None = None
         self._stop_event = asyncio.Event()
         self._last_event_id: str | None = None
@@ -149,8 +154,9 @@ class SSESyncWorker:
                             self._last_event_id = event_id_to_record
                     continue
                 if line.startswith(":"):
-                    # SSE comment keepalive
-                    self._cache.last_sync_ns = time.time_ns()
+                    # SSE comment keepalive: ignored in REQUIRE_SIGNED_SET mode to prevent staleness bypass
+                    if not self._require_signed_set:
+                        self._cache.last_sync_ns = time.time_ns()
                     continue
                 if line.startswith("id:"):
                     val = line[3:].strip()
@@ -164,6 +170,51 @@ class SSESyncWorker:
 
     async def _handle_sse_data(self, raw_data: str) -> None:
         t2_ns = time.time_ns()
+        stripped = raw_data.strip()
+
+        # 0. Compact JWS SET handling (when stream delivers signed RFC 8417 SETs)
+        if stripped and not stripped.startswith("{"):
+            if self._set_verifier is None:
+                logger.warning("Received JWS SET frame but SETVerifier is not configured; ignoring")
+                return
+            try:
+                verified = await self._set_verifier.verify_set(stripped)
+            except SETValidationError as exc:
+                logger.warning("Rejected invalid SET frame reason=%s", exc.reason)
+                return
+
+            if verified.kind == "heartbeat":
+                if verified.seq > self._cache.head_seq:
+                    logger.warning(
+                        "Signed heartbeat advertised newer head_seq (cache=%d, heartbeat=%d); resyncing snapshot",
+                        self._cache.head_seq,
+                        verified.seq,
+                    )
+                    await self.fetch_snapshot()
+                    return
+                self._cache.t2_received_ns = t2_ns
+                self._cache.last_sync_ns = time.time_ns()
+                return
+
+            gap_detected = self._cache.apply_caep_delta(
+                seq=verified.seq,
+                revoked_jtis=verified.revoked_jtis,
+                revoked_delegation_ids=verified.revoked_delegation_ids,
+                t2_ns=t2_ns,
+            )
+            if gap_detected:
+                logger.warning(
+                    "Sequence gap detected on signed SET stream (head_seq=%d, event_seq=%d); resyncing snapshot",
+                    self._cache.head_seq,
+                    verified.seq,
+                )
+                await self.fetch_snapshot()
+            return
+
+        if self._require_signed_set:
+            logger.warning("Rejected unsigned JSON SSE frame while REQUIRE_SIGNED_SET=true")
+            return
+
         try:
             payload = json.loads(raw_data)
         except Exception as exc:

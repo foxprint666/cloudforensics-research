@@ -1,0 +1,90 @@
+{
+  "experiment": "stage9_e4_staleness_sweep",
+  "rows": [
+    {
+      "label": "500ms_hb0.2s",
+      "max_staleness_ms": 500,
+      "sse_heartbeat_sec": 0.2,
+      "connected_calls": 50,
+      "connected_200": 50,
+      "connected_false_503": 0,
+      "false_rejection_rate": 0.0,
+      "gw_overhead_p50_ms": 0.4228,
+      "gw_overhead_p99_ms": 9.1333,
+      "prop_delay_ms": 39.0697,
+      "observed_stale_window_ms": 374.3448,
+      "recovery_time_ms": 15.2931
+    },
+    {
+      "label": "1000ms_hb0.2s",
+      "max_staleness_ms": 1000,
+      "sse_heartbeat_sec": 0.2,
+      "connected_calls": 50,
+      "connected_200": 50,
+      "connected_false_503": 0,
+      "false_rejection_rate": 0.0,
+      "gw_overhead_p50_ms": 0.4334,
+      "gw_overhead_p99_ms": 7.9364,
+      "prop_delay_ms": 38.5644,
+      "observed_stale_window_ms": 891.2245,
+      "recovery_time_ms": 32.3967
+    },
+    {
+      "label": "2000ms_hb0.2s",
+      "max_staleness_ms": 2000,
+      "sse_heartbeat_sec": 0.2,
+      "connected_calls": 50,
+      "connected_200": 50,
+      "connected_false_503": 0,
+      "false_rejection_rate": 0.0,
+      "gw_overhead_p50_ms": 0.4907,
+      "gw_overhead_p99_ms": 8.6777,
+      "prop_delay_ms": 104.4545,
+      "observed_stale_window_ms": 1772.3771,
+      "recovery_time_ms": 14.0633
+    },
+    {
+      "label": "3000ms_hb0.2s",
+      "max_staleness_ms": 3000,
+      "sse_heartbeat_sec": 0.2,
+      "connected_calls": 50,
+      "connected_200": 50,
+      "connected_false_503": 0,
+      "false_rejection_rate": 0.0,
+      "gw_overhead_p50_ms": 0.2897,
+      "gw_overhead_p99_ms": 6.5881,
+      "prop_delay_ms": 28.0104,
+      "observed_stale_window_ms": 2929.3702,
+      "recovery_time_ms": 12.347
+    },
+    {
+      "label": "5000ms_hb0.2s",
+      "max_staleness_ms": 5000,
+      "sse_heartbeat_sec": 0.2,
+      "connected_calls": 50,
+      "connected_200": 50,
+      "connected_false_503": 0,
+      "false_rejection_rate": 0.0,
+      "gw_overhead_p50_ms": 0.3682,
+      "gw_overhead_p99_ms": 7.5167,
+      "prop_delay_ms": 30.9094,
+      "observed_stale_window_ms": 4929.9209,
+      "recovery_time_ms": 628.0293
+    },
+    {
+      "label": "500ms_hb2.0s_mismatch",
+      "max_staleness_ms": 500,
+      "sse_heartbeat_sec": 2.0,
+      "connected_calls": 50,
+      "connected_200": 7,
+      "connected_false_503": 43,
+      "false_rejection_rate": 0.86,
+      "gw_overhead_p50_ms": 0.0129,
+      "gw_overhead_p99_ms": 9.141,
+      "prop_delay_ms": -1.0,
+      "observed_stale_window_ms": 4.9129,
+      "recovery_time_ms": 105.9418
+    }
+  ],
+  "timestamp_ns": 1797351006789910900
+}

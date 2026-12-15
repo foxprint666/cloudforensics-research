@@ -116,7 +116,7 @@ services:
       SCHEMA_SQL_PATH: /app/delegation_schema.sql
       BROKER_DB_PATH: /data/broker_lineage.db
       BROKER_ADMIN_KEY: ${BROKER_ADMIN_KEY:-arch03_dev_broker_admin_key}
-      SSE_HEARTBEAT_SEC: "2"
+      SSE_HEARTBEAT_SEC: ${SSE_HEARTBEAT_SEC:-2}
       LOG_LEVEL: INFO
     ports:
       - "127.0.0.1:8001:8001"
@@ -166,6 +166,9 @@ services:
       GATEWAY_INTERNAL_SECRETS: ${GATEWAY_INTERNAL_SECRETS:-arch03_dev_gateway_secret}
       # Enforcement mode for Stage 7 experiments: "broker_sse" | "rfc7662_introspect" | "none"
       ENFORCEMENT_MODE: ${ENFORCEMENT_MODE:-broker_sse}
+      MAX_STALENESS_MS: ${MAX_STALENESS_MS:-5000}
+      SSE_HEARTBEAT_SEC: ${SSE_HEARTBEAT_SEC:-2}
+      INTROSPECT_CACHE_TTL_MS: ${INTROSPECT_CACHE_TTL_MS:-0}
       LOG_LEVEL: INFO
     ports:
       - "127.0.0.1:8002:8002"

@@ -74,3 +74,6 @@ class SimulatorConfig:
     request_timeout_s: float = field(
         default_factory=lambda: float(os.getenv("SIM_TIMEOUT_S", "10.0"))
     )
+    use_dpop: bool = field(
+        default_factory=lambda: os.getenv("USE_DPOP", "false").lower() in ("1", "true", "yes")
+    )

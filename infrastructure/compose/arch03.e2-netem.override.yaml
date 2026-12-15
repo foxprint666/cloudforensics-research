@@ -1,0 +1,24 @@
+# Stage 9 E2 Override: Kernel-level tc netem fault injection (NET_ADMIN + iproute2)
+# Usage:
+#   docker compose --env-file .env -f infrastructure/compose/arch03.compose.yaml -f infrastructure/compose/arch03.e2-netem.override.yaml up -d --wait
+
+services:
+  revocation-broker:
+    cap_add:
+      - NET_ADMIN
+    entrypoint:
+      - sh
+      - -c
+      - "command -v tc >/dev/null 2>&1 || (apt-get update -qq && apt-get install -y -qq --no-install-recommends iproute2 >/dev/null); exec uvicorn app.main:app --host 0.0.0.0 --port 8001"
+    healthcheck:
+      start_period: 90s
+
+  mcp-gateway:
+    cap_add:
+      - NET_ADMIN
+    entrypoint:
+      - sh
+      - -c
+      - "command -v tc >/dev/null 2>&1 || (apt-get update -qq && apt-get install -y -qq --no-install-recommends iproute2 >/dev/null); exec uvicorn app.main:app --host 0.0.0.0 --port 8002"
+    healthcheck:
+      start_period: 90s

@@ -1,0 +1,78 @@
+{
+  "experiment": "stage9_e3_tree_scaling",
+  "cases": [
+    {
+      "case": "shallow_wide_50",
+      "status": 200,
+      "revoked_count": 51,
+      "latency_ms": 21.5088,
+      "passed": true
+    },
+    {
+      "case": "deep_10",
+      "status": 200,
+      "revoked_count": 10,
+      "latency_ms": 11.8301,
+      "passed": true
+    },
+    {
+      "case": "deep_20",
+      "status": 200,
+      "revoked_count": 20,
+      "latency_ms": 12.9178,
+      "passed": true
+    },
+    {
+      "case": "large_126_nodes",
+      "status": 200,
+      "revoked_count": 126,
+      "latency_ms": 31.704,
+      "passed": true
+    },
+    {
+      "case": "multi_branch_1_root_101_nodes",
+      "status": 200,
+      "revoked_count": 50,
+      "unaffected_b2_leaf_active": true,
+      "latency_ms": 19.3161,
+      "passed": true
+    },
+    {
+      "case": "concurrent_20_reg_plus_revoke",
+      "status": 200,
+      "active_leaks": 0,
+      "latency_ms": 49.1788,
+      "passed": true
+    },
+    {
+      "case": "concurrent_10_revokes_same_root",
+      "errors": 0,
+      "latency_summary_ms": {
+        "count": 10,
+        "min_ms": 40.8417,
+        "p50_ms": 81.41,
+        "p95_ms": 121.2512,
+        "p99_ms": 124.475,
+        "max_ms": 125.281,
+        "mean_ms": 80.8377
+      },
+      "passed": true
+    },
+    {
+      "case": "concurrent_10_revokes_cross_root",
+      "errors": 0,
+      "latency_summary_ms": {
+        "count": 10,
+        "min_ms": 29.7122,
+        "p50_ms": 46.9988,
+        "p95_ms": 57.413,
+        "p99_ms": 58.7917,
+        "max_ms": 59.1364,
+        "mean_ms": 45.3356
+      },
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "timestamp_ns": 1797349975194724800
+}

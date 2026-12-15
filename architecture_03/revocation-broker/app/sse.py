@@ -9,6 +9,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from .models import CAEPStreamEvent
+from .set_signer import SETKeyRing
 
 
 def format_sse_event(event: CAEPStreamEvent) -> str:
@@ -20,6 +21,16 @@ def format_sse_event(event: CAEPStreamEvent) -> str:
     )
 
 
+def format_sse_set_event(event: CAEPStreamEvent, keyring: SETKeyRing) -> str:
+    """Format a CAEPStreamEvent as a JWS-signed RFC 8417 SET SSE frame."""
+    signed_set = keyring.sign_revocation_set(event)
+    return (
+        f"id: {event.seq}\n"
+        f"event: caep_set\n"
+        f"data: {signed_set}\n\n"
+    )
+
+
 def format_sse_heartbeat(
     server_time_ns: int | None = None,
     head_seq: int = 0,
@@ -28,6 +39,17 @@ def format_sse_heartbeat(
     ts = server_time_ns if server_time_ns is not None else time.time_ns()
     payload = json.dumps({"type": "HEARTBEAT", "head_seq": head_seq, "server_time_ns": ts})
     return f"event: heartbeat\ndata: {payload}\n\n"
+
+
+def format_sse_heartbeat_set(
+    keyring: SETKeyRing,
+    server_time_ns: int | None = None,
+    head_seq: int = 0,
+) -> str:
+    """Format a JWS-signed SSE heartbeat SET frame."""
+    ts = server_time_ns if server_time_ns is not None else time.time_ns()
+    signed_hb = keyring.sign_heartbeat_set(head_seq=head_seq, server_time_ns=ts)
+    return f"event: heartbeat_set\ndata: {signed_hb}\n\n"
 
 
 class SSEBroadcaster:

@@ -1,6 +1,6 @@
 # Implementation Roadmap (12-Stage R&D Methodology)
 
-Overview of the 12-stage R&D lifecycle and post-Stage-8 decision gate.
+Overview of the 12-stage R&D lifecycle and post-Stage-9 status.
 
 ## 1. Twelve-Stage R&D Lifecycle
 | Stage | Directory | Status | Objective & Key Deliverables |
@@ -14,14 +14,11 @@ Overview of the 12-stage R&D lifecycle and post-Stage-8 decision gate.
 | **06** | `06_environment/` | Complete | `.wslconfig` (`6GB/3GB`), `Python 3.12.13` `.venv` + `uv.lock`, `arch03.compose.yaml` (`TD-009`) |
 | **07** | `07_prototype/architecture_03/` | Complete | Arch 03 MVRD (`14/14` criteria met, `TD-010`) |
 | **07.1** | `07_1_hardening/` | Complete | Hardening & Revalidation (`6/6` suites green, `TD-011`) |
-| **08** | `08_research_validation/` | **Complete** | **Research Validation (`STAGE_8_FINAL_REPORT.md`, Verdict `B. READY WITH ADDITIONAL EXPERIMENTS`, `TD-012`)** — **Paused for User Decision** |
-| **08b / 09** | `08_research_validation/` / `09_unified_framework/` | **Next (User Decision)** | Option A: Execute Verdict B experiments (`E1`–`E4` for conference submission); Option B: Tear down `arch03-lab` & proceed to Arch 02 MVRD / Stage 9 |
-| **10–12** | `10_industry_outreach/` – `12_final_roadmap/` | Pending | Outreach, publication prep, final roadmap |
+| **08** | `08_research_validation/` | Complete | Research Validation (`STAGE_8_FINAL_REPORT.md`, Verdict B, `TD-012`) |
+| **09** | `09_targeted_experimental_validation/` | **Complete** | **E1–E4 Targeted Validation (`STAGE_9_FINAL_REPORT.md`, Verdict B: Ready for Paper Drafting with Explicit Limitations, `TD-013`)** |
+| **10–12** | `10_industry_outreach/` – `12_final_roadmap/` | **Next (Verdict B)** | Paper drafting (`11_academic_research/`), outreach, Arch 02 MVRD (optional), final roadmap |
 
-## 2. Stage 8 Decision Gate (`STAGE_8_FINAL_REPORT.md` §14)
-- **Verdict**: **`B. READY WITH ADDITIONAL EXPERIMENTS`** (`Moderate` novelty in Architecture, Integration, and Evaluation).
-- **Prioritized Additional Experiments (If Pursuing Conference Submission)**:
-  - **P0 (`E1`)**: Runtime RFC 9449 DPoP + JWS-signed SETs (`RFC 8417`) overhead vs. RFC 7662 (`~15 min` runtime).
-  - **P1 (`E2`, `E3`)**: Kernel `tc netem` WAN testing (`E2`, `~30 min`) and `N >= 2` multi-gateway consistency skew (`E3`, `~15 min`).
-  - **P2 (`E4` + Review Additions)**: `MAX_STALENESS_MS` sweep + full raw latency vectors (`E4`, `~20 min`), cached RFC 7662 baseline, and deep/wide single-root `FOR UPDATE` contention test.
+## 2. Stage 9 Readiness & Next Steps (`STAGE_9_FINAL_REPORT.md` §14)
+- **Verdict**: **`B. READY FOR PAPER DRAFTING WITH EXPLICIT LIMITATIONS`**.
+- **Paper Drafting Path (`11_academic_research/`)**: Draft full manuscript from `08_research_paper_outline.md` using Stage 8 (`fig1`–`fig5`) and Stage 9 (`fig_e1`–`fig_e4`) artifacts, with explicit Threats-to-Validity disclosures (`TD-013`).
 - **Deferred (`DEFER` / `RESEARCH ONLY`)**: **Arch 04** (`7.75/10`), **Arch 05** (`7.55/10`), and **Arch 01** (`6.50/10`, `16–32 GB` `OQ-01.1` `RESEARCH ONLY`).
