@@ -20,6 +20,7 @@ CAEP_SESSION_REVOKED_URI = (
 SSF_VERIFICATION_URI = (
     "https://schemas.openid.net/secevent/ssf/event-type/verification"
 )
+SNAPSHOT_EVENT_KEY = "snapshot"
 
 
 class SETValidationError(Exception):
@@ -200,6 +201,24 @@ class SETVerifier:
                 seq=int(ev["head_seq"]),
                 revoked_jtis=[],
                 revoked_delegation_ids=[],
+            )
+
+        if SNAPSHOT_EVENT_KEY in events:
+            ev = events[SNAPSHOT_EVENT_KEY]
+            if (
+                not isinstance(ev, dict)
+                or "head_seq" not in ev
+                or not isinstance(ev.get("revoked_delegation_ids"), list)
+                or not isinstance(ev.get("revoked_jtis"), list)
+            ):
+                raise SETValidationError("invalid_snapshot_event_payload")
+            return VerifiedSETEvent(
+                kind="snapshot",
+                jti=jti,
+                kid=kid,
+                seq=int(ev["head_seq"]),
+                revoked_jtis=[str(x) for x in ev["revoked_jtis"]],
+                revoked_delegation_ids=[str(x) for x in ev["revoked_delegation_ids"]],
             )
 
         raise SETValidationError("unsupported_set_event_type")

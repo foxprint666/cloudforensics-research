@@ -92,14 +92,17 @@ async def test_sse_replay_last_event_id_and_heartbeat(
 
             # Invalid Last-Event-ID returns 400
             bad_resp = await live_client.get(
-                "/api/v1/events/stream", headers={"Last-Event-ID": "abc"}
+                "/api/v1/events/stream",
+                headers={**admin_headers, "Last-Event-ID": "abc"},
             )
             assert bad_resp.status_code == 400
 
             # Replay from Last-Event-ID: 1 -> should receive seq 2 and then heartbeat
             frames: list[str] = []
             async with live_client.stream(
-                "GET", "/api/v1/events/stream", headers={"Last-Event-ID": "1"}
+                "GET",
+                "/api/v1/events/stream",
+                headers={**admin_headers, "Last-Event-ID": "1"},
             ) as stream_resp:
                 assert stream_resp.status_code == 200
                 assert stream_resp.headers["content-type"].startswith("text/event-stream")
@@ -151,3 +154,87 @@ async def test_sse_broadcaster_realtime_push(client: httpx.AsyncClient, broadcas
         pushed = await asyncio.wait_for(queue.get(), timeout=1.0)
         assert pushed.seq == 1
         assert str(pushed.revoked_delegation_ids[0]) == d1["delegation_id"]
+
+
+@pytest.mark.asyncio
+async def test_event_endpoints_auth_and_signed_snapshot(
+    fake_repo, broadcaster, test_settings
+) -> None:
+    from dataclasses import replace
+    import jwt
+    from app.set_signer import SETKeyRing
+
+    # 1. Fail-closed (403) when neither BROKER_SUBSCRIBER_KEY nor BROKER_ADMIN_KEY is set
+    unconfigured_settings = replace(test_settings, broker_admin_key="", broker_subscriber_key="")
+    app_unconf = create_app(repository=fake_repo, broadcaster=broadcaster, settings=unconfigured_settings)
+    async with app_unconf.router.lifespan_context(app_unconf):
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app_unconf), base_url="http://testserver"
+        ) as unconf_client:
+            r_snap = await unconf_client.get(
+                "/api/v1/events/snapshot",
+                headers={"X-Broker-Subscriber-Key": "anything"},
+            )
+            assert r_snap.status_code == 403
+            r_stream = await unconf_client.get(
+                "/api/v1/events/stream",
+                headers={"X-Broker-Subscriber-Key": "anything"},
+            )
+            assert r_stream.status_code == 403
+
+    # 2. Dedicated BROKER_SUBSCRIBER_KEY + REQUIRE_SIGNED_SET=true
+    kr = SETKeyRing()
+    sub_settings = replace(
+        test_settings,
+        broker_subscriber_key="sub-secret-key",
+        require_signed_set=True,
+    )
+    app_sub = create_app(
+        repository=fake_repo, broadcaster=broadcaster, settings=sub_settings, keyring=kr
+    )
+    async with app_sub.router.lifespan_context(app_sub):
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app_sub), base_url="http://testserver"
+        ) as sub_client:
+            # Missing credentials -> 401
+            assert (await sub_client.get("/api/v1/events/snapshot")).status_code == 401
+            assert (await sub_client.get("/api/v1/events/stream")).status_code == 401
+
+            # Wrong credentials -> 403
+            assert (
+                await sub_client.get(
+                    "/api/v1/events/snapshot",
+                    headers={"X-Broker-Subscriber-Key": "wrong-key"},
+                )
+            ).status_code == 403
+            assert (
+                await sub_client.get(
+                    "/api/v1/events/stream",
+                    headers={"X-Broker-Admin-Key": "wrong-key"},
+                )
+            ).status_code == 403
+
+            # Valid X-Broker-Subscriber-Key -> 200 signed SET snapshot
+            snap_resp = await sub_client.get(
+                "/api/v1/events/snapshot",
+                headers={"X-Broker-Subscriber-Key": "sub-secret-key"},
+            )
+            assert snap_resp.status_code == 200
+            assert snap_resp.headers["content-type"].startswith("application/secevent+jwt")
+
+            token = snap_resp.text.strip()
+            header = jwt.get_unverified_header(token)
+            assert header["typ"] == "secevent+jwt"
+            assert header["kid"] == kr.active_kid
+            claims = jwt.decode(
+                token,
+                kr._active.private_key.public_key(),
+                algorithms=["ES256"],
+                audience=sub_settings.set_audience,
+                issuer=sub_settings.set_issuer,
+            )
+            assert "jti" in claims and "iat" in claims and "exp" in claims
+            assert "snapshot" in claims["events"]
+            assert claims["events"]["snapshot"]["head_seq"] == 0
+            assert claims["events"]["snapshot"]["revoked_delegation_ids"] == []
+            assert claims["events"]["snapshot"]["revoked_jtis"] == []

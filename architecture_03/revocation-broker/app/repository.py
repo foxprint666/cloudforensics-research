@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Protocol
 from uuid import UUID, uuid4
@@ -41,6 +42,10 @@ class ParentDelegationNotFoundError(BrokerRepositoryError):
 
 class ParentDelegationRevokedError(BrokerRepositoryError):
     """Raised when attempting to create a child under an already-revoked parent."""
+
+
+class ParentDelegationExpiredError(BrokerRepositoryError):
+    """Raised when attempting to create a child under an expired parent."""
 
 
 class DuplicateDelegationError(BrokerRepositoryError):
@@ -244,7 +249,7 @@ class PostgresBrokerRepository:
                             (parent_ref["root_delegation_id"],),
                         )
                         await cur.execute(
-                            "SELECT root_delegation_id, status FROM delegations WHERE delegation_id = %s FOR UPDATE",
+                            "SELECT root_delegation_id, status, expires_at FROM delegations WHERE delegation_id = %s FOR UPDATE",
                             (req.parent_delegation_id,),
                         )
                         parent = await cur.fetchone()
@@ -256,6 +261,18 @@ class PostgresBrokerRepository:
                             raise ParentDelegationRevokedError(
                                 f"Parent delegation {req.parent_delegation_id} is already REVOKED"
                             )
+                        if parent["status"] == DelegationStatus.EXPIRED.value:
+                            raise ParentDelegationExpiredError(
+                                f"Parent delegation {req.parent_delegation_id} is already EXPIRED"
+                            )
+                        parent_expires_at = parent["expires_at"]
+                        if parent_expires_at is not None:
+                            if parent_expires_at.tzinfo is None:
+                                parent_expires_at = parent_expires_at.replace(tzinfo=timezone.utc)
+                            if parent_expires_at <= datetime.now(timezone.utc):
+                                raise ParentDelegationExpiredError(
+                                    f"Parent delegation {req.parent_delegation_id} has expired"
+                                )
                         root_id = parent["root_delegation_id"]
 
                     try:

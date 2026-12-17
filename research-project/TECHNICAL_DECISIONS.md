@@ -2,18 +2,15 @@
 
 Architecture Decision Records (ADRs) for the **Next-Generation Cloud Forensics Architectures** R&D initiative.
 
-## TD-001 to TD-012 (Stages 0–8)
-- **TD-001–TD-003**: Open-source/single-dev scope; 5-architecture decomposition; strict separation of cryptographic integrity vs. legal admissibility.
-- **TD-004–TD-007**: Stage 3 Retain/Narrow/Redesign decisions; Arch 03 (`OQ-03.3`) primary prototype; Composable Sidecar & Shared-Contract platform; `TDR-01`–`TDR-10`.
-- **TD-008–TD-011**: Stage 5/6 workstation guardrails; `FOR UPDATE` root-row serialization (`0/100` race); Stage 7.1 hardening (`6/6` suites green).
-- **TD-012**: Stage 8 Verdict `B. READY WITH ADDITIONAL EXPERIMENTS` (`E1`–`E4` prioritized plan).
+## TD-001 to TD-013 (Stages 0–9)
+- **TD-001–TD-007**: Open-source/single-dev scope; 5-architecture decomposition; cryptographic integrity vs. legal admissibility separation; Stage 3 Retain/Narrow/Redesign (`Arch 03` `OQ-03.3` primary); Composable Sidecar & Shared-Contract platform (`TDR-01`–`TDR-10`).
+- **TD-008–TD-011**: Workstation guardrails (`.wslconfig` `6GB/3GB`, `Python 3.12.13` `uv`); root-row `FOR UPDATE` serialization (`0/100` race); Stage 7.1 hardening (`6/6` suites green).
+- **TD-012–TD-013**: Stage 8 Verdict B (`E1`–`E4` plan); Stage 9 `E1`–`E4` validation (`STAGE_9_FINAL_REPORT.md`).
 
-## TD-013: Stage 9 Targeted Validation (`E1`–`E4`) & Verdict B Paper-Drafting Gate
-- **Status**: Accepted (Stage 9 — `09_targeted_experimental_validation/STAGE_9_FINAL_REPORT.md`, `07_independent_reviews/*.md`)
-- **Context**: Stage 9 implemented and evaluated all four Stage 8 Verdict B experiments (`E1` RFC 9449 DPoP + JWS RFC 8417 SETs, `E2` kernel `tc netem`, `E3` multi-gateway skew + deep-tree `FOR UPDATE`, `E4` `MAX_STALENESS_MS` sweep + `rfc7662_cached` baseline).
+## TD-014: Stage 10.1 Remediation, Redis DPoP & Paper-Drafting Gate (`10_1_remediation/`)
+- **Status**: Accepted (Stage 10.1 on branch `stage-10-1-remediation` — `STAGE_10_1_FINAL_REPORT.md`, `09_independent_review.md`)
+- **Context**: Stage 8/9 reviews identified remaining security, timer, provenance, and experimental-design gaps (`A1`–`A6`, `B1`–`B4`), plus process-local `DPoPReplayCache` across multi-gateway replicas.
 - **Decision**:
-  1. **Close Stage 9 with Verdict `B. READY FOR PAPER DRAFTING WITH EXPLICIT LIMITATIONS`**: E1–E4 collectively close the primary reviewer gaps (cryptographic token binding, signed revocation events, kernel packet loss/retransmissions, multi-replica consistency, staleness-vs-heartbeat coupling, and cached-introspection parity + freshness superiority).
-  2. **Enforce Strict Measurement & Reporting Discipline in Paper Drafting**:
-     - Cite E1's valid `perf_counter_ns()` deltas (`+0.5783 ms` DPoP client RTT p50, `+0.2315 ms` SET sign+verify p50) from the `N=30` in-process ASGI microbenchmark, and **omit** E1's Windows `time.monotonic_ns()` `gateway_overhead_ms` artifact.
-     - Claim **throughput parity** between `sse_local` (`51.10 RPS`) and `rfc7662_cached` (`46.56–47.11 RPS`, overlapping 95% CIs) paired with **elimination** of the `1–5 s` TTL stale-acceptance window (`0` vs. `16`/`141` stale accepts).
-     - Explicitly disclose process-local `DPoPReplayCache`/`SETReplayCache` across replicas, unsigned `/api/v1/events/snapshot`, single-host WSL2 `tc netem`, and `E2` `prop_trials=5` / `E3` post-ack polling boundaries.
+  1. **Security & Measurement Hardening (`A1`–`A4`)**: Enforce `require_broker_subscriber` and JWS-signed `application/secevent+jwt` snapshots on `/api/v1/events/{stream,snapshot}` (`A1`), monotonic `_last_event_id` & `head_seq` guards (`A2`), HTTP `409` on expired parent delegations (`A3`), and `time.perf_counter_ns()` across all gateway timings (`A4`).
+  2. **Distributed Replay Store (`B3`)**: Implement `RedisDPoPReplayCache` (`SET dpop:jti:<sha256> 1 EX <ttl> NX`) behind `nginx-lb` with strict fail-closed HTTP `503` (`DPOP_REPLAY_STORE_UNAVAILABLE`) on Redis outage—never falling back to local memory.
+  3. **Provenance & Paper-Drafting Gate (`A5`–`A6`, `B1`–`B4`)**: Preserve immutable ancestor commits (`ca84363`, `e7814ef`, `a0dc1f2`, `97a40ef`), enforce UTF-8 (no BOM, self-excluded) `SHA256SUMS.txt` manifests across all 4 result directories, and issue **`READY FOR PAPER DRAFTING`** grounded in `10_updated_claim_evidence_matrix.md` and `11_remaining_limitations.md`.

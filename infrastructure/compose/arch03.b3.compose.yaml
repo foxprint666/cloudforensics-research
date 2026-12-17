@@ -1,0 +1,171 @@
+# =============================================================================
+# Stage 10.1 Experiment B3: Load-Balanced Multi-Gateway & Distributed DPoP
+# =============================================================================
+# Deploys:
+#   - redis (shared DPoP replay state)
+#   - mcp-gateway (:8002) & mcp-gateway-2 (:8004) with REQUIRE_DPOP=true,
+#     REQUIRE_SIGNED_SET=true, REDIS_URL=redis://redis:6379/0
+#   - nginx-lb (:8088) L7 round-robin load balancer across both replicas
+#   - revocation-broker with REQUIRE_SIGNED_SET=true
+#
+# Usage (from repository root):
+#   docker compose --env-file .env -f infrastructure/compose/arch03.compose.yaml -f infrastructure/compose/arch03.b3.compose.yaml up -d --build --wait
+#   docker compose --env-file .env -f infrastructure/compose/arch03.compose.yaml -f infrastructure/compose/arch03.b3.compose.yaml down
+# =============================================================================
+
+services:
+  redis:
+    image: redis:7.0-alpine
+    container_name: arch03-redis
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    expose:
+      - "6379"
+    networks:
+      - arch03_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+        reservations:
+          cpus: "0.05"
+          memory: 32M
+
+  revocation-broker:
+    environment:
+      REQUIRE_SIGNED_SET: "true"
+
+  mock-mcp-server:
+    ports:
+      - "127.0.0.1:8003:8003"
+
+  mcp-gateway:
+    environment:
+      ENFORCEMENT_MODE: broker_sse
+      REQUIRE_DPOP: "true"
+      REQUIRE_SIGNED_SET: "true"
+      REDIS_URL: redis://redis:6379/0
+      REDIS_TIMEOUT_SEC: "1.0"
+      KEYCLOAK_JWKS_URL: ${B3_JWKS_URL:-http://host.docker.internal:18080/jwks.json}
+      MAX_STALENESS_MS: ${MAX_STALENESS_MS:-5000}
+      SSE_HEARTBEAT_SEC: ${SSE_HEARTBEAT_SEC:-2}
+    depends_on:
+      redis:
+        condition: service_healthy
+      revocation-broker:
+        condition: service_healthy
+      mock-mcp-server:
+        condition: service_healthy
+    networks:
+      - arch03_net
+      - arch03_b3_edge
+
+  mcp-gateway-2:
+    build:
+      context: ../../architecture_03/gateway
+    image: arch03-mcp-gateway:local
+    container_name: arch03-mcp-gateway-2
+    restart: unless-stopped
+    working_dir: /app
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8004"]
+    environment:
+      APP_ENV: local-lab
+      KEYCLOAK_JWKS_URL: ${B3_JWKS_URL:-http://host.docker.internal:18080/jwks.json}
+      KEYCLOAK_INTROSPECT_URL: http://keycloak:8080/realms/arch03/protocol/openid-connect/token/introspect
+      KEYCLOAK_CLIENT_ID: mcp-gateway
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-mcp-gateway-local-secret}
+      KEYCLOAK_AUDIENCE: mcp-gateway,agent-a,agent-b,agent-c,agent-d
+      BROKER_BASE_URL: http://revocation-broker:8001
+      BROKER_SSE_URL: http://revocation-broker:8001/api/v1/events/stream
+      BROKER_SNAPSHOT_URL: http://revocation-broker:8001/api/v1/events/snapshot
+      BROKER_ADMIN_KEY: ${BROKER_ADMIN_KEY:-arch03_dev_broker_admin_key}
+      BROKER_SUBSCRIBER_KEY: ${BROKER_SUBSCRIBER_KEY:-arch03_dev_broker_subscriber_key}
+      UPSTREAM_MCP_URL: http://mock-mcp-server:8003
+      GATEWAY_SECRET: ${GATEWAY_SECRET:-arch03_dev_gateway_secret}
+      GATEWAY_INTERNAL_SECRETS: ${GATEWAY_INTERNAL_SECRETS:-arch03_dev_gateway_secret}
+      ENFORCEMENT_MODE: broker_sse
+      REQUIRE_DPOP: "true"
+      REQUIRE_SIGNED_SET: "true"
+      REDIS_URL: redis://redis:6379/0
+      REDIS_TIMEOUT_SEC: "1.0"
+      MAX_STALENESS_MS: ${MAX_STALENESS_MS:-5000}
+      SSE_HEARTBEAT_SEC: ${SSE_HEARTBEAT_SEC:-2}
+      LOG_LEVEL: INFO
+    ports:
+      - "127.0.0.1:8004:8004"
+    depends_on:
+      redis:
+        condition: service_healthy
+      revocation-broker:
+        condition: service_healthy
+      mock-mcp-server:
+        condition: service_healthy
+    networks:
+      - arch03_net
+      - arch03_b3_edge
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8004/healthz')\""]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 384M
+        reservations:
+          cpus: "0.10"
+          memory: 64M
+
+  nginx-lb:
+    image: nginx:1.27-alpine
+    container_name: arch03-lb
+    restart: unless-stopped
+    volumes:
+      - ./nginx.b3.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:8088:8088"
+    depends_on:
+      mcp-gateway:
+        condition: service_healthy
+      mcp-gateway-2:
+        condition: service_healthy
+    networks:
+      - arch03_b3_edge
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8088/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 96M
+        reservations:
+          cpus: "0.05"
+          memory: 24M
+
+  agent-simulator:
+    environment:
+      GATEWAY_URL: http://arch03-lb:8088
+    depends_on:
+      nginx-lb:
+        condition: service_healthy
+    networks:
+      - arch03_net
+      - arch03_b3_edge
+
+networks:
+  arch03_b3_edge:
+    name: arch03_b3_edge
+    driver: bridge

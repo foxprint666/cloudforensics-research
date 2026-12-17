@@ -13,6 +13,7 @@
 ## 3. Immutable Raw Artifact SHA-256 Checksums
 
 ### Stage 7.1 Hardening Results (`architecture_03/experiments/results/stage7_1_hardening/`)
+Verified against [SHA256SUMS.txt](file:///c:/Users/ASHLEY%20ALLEN/Downloads/cloud%20forensics/architecture_03/experiments/results/stage7_1_hardening/SHA256SUMS.txt) (UTF-8 without BOM, 16 entries; added in Stage 10.1):
 | File | Size (B) | SHA-256 |
 | :--- | :---: | :--- |
 | `exp_broker_auth.csv` | 432 | `f317c3bd269bfcc72bd69f8c7e8dd5f58bbb70f0dc50bf440ef2f3800a4f1096` |
@@ -33,7 +34,7 @@
 | `exp_rfc7662_rebenchmark_comparison.json` | 4,754 | `05c7e0ea8656027b01bf771408ce3a5259d6671124d3da987bce1084fc787ee4` |
 
 ### Stage 7 Baseline Results (`architecture_03/experiments/results/stage7_baseline/`)
-Verified against [SHA256SUMS.txt](file:///c:/Users/ASHLEY%20ALLEN/Downloads/cloud%20forensics/architecture_03/experiments/results/stage7_baseline/SHA256SUMS.txt) (`9028e7e1d36e83fd75fc48508e3943ddee8db368930b9869ac96ebdf6ad8fae6`): all 10 baseline files match their recorded hashes.
+Verified against [SHA256SUMS.txt](file:///c:/Users/ASHLEY%20ALLEN/Downloads/cloud%20forensics/architecture_03/experiments/results/stage7_baseline/SHA256SUMS.txt) (UTF-8 without BOM, 10 entries; normalized in Stage 10.1 from the prior BOM/CRLF manifest): all 10 baseline files match their recorded hashes.
 
 ---
 

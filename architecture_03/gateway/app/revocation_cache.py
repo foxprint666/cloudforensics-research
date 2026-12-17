@@ -75,6 +75,10 @@ class RevocationFilterCache:
     def apply_snapshot(self, frame: GatewayDeltaSync, *, t2_ns: int | None = None) -> None:
         """Replace/merge filter state from a full SNAPSHOT frame."""
         t2 = t2_ns if t2_ns is not None else time.time_ns()
+        if self.initialized and frame.seq < self.head_seq:
+            self.t2_received_ns = t2
+            self.last_sync_ns = time.time_ns()
+            return
         new_jtis = {entry.token_jti for entry in frame.entries}
         new_delegations = {str(entry.delegation_id) for entry in frame.entries}
 
@@ -104,6 +108,10 @@ class RevocationFilterCache:
     ) -> None:
         """Replace filter state from an EventsSnapshotResponse payload."""
         t2 = t2_ns if t2_ns is not None else time.time_ns()
+        if self.initialized and head_seq < self.head_seq:
+            self.t2_received_ns = t2
+            self.last_sync_ns = time.time_ns()
+            return
         self.revoked_jtis = set(revoked_jtis)
         self.revoked_delegation_ids = {str(d) for d in revoked_delegation_ids}
         self._jti_expirations.clear()

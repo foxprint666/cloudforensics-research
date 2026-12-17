@@ -23,7 +23,13 @@ from fastapi import FastAPI, Header, Request
 from fastapi.responses import JSONResponse
 
 from .config import GatewaySettings
-from .dpop import DPoPReplayCache, DPoPValidationError, verify_dpop_proof
+from .dpop import (
+    DPoPReplayCache,
+    DPoPReplayStoreUnavailableError,
+    DPoPValidationError,
+    RedisDPoPReplayCache,
+    verify_dpop_proof_async,
+)
 from .jwks_client import JWKSClient, TokenValidationError, VerifiedTokenClaims, verify_bearer_jwt
 from .revocation_cache import RevocationFilterCache
 from .schemas import (
@@ -67,10 +73,10 @@ def _deny_response(
     decision: EnforcementDecision,
     http_status: int,
     error: str,
-    t_start_mono_ns: int,
+    t_start_ns: int,
 ) -> JSONResponse:
     t4_ns = time.time_ns()
-    overhead_ns = max(0, time.monotonic_ns() - t_start_mono_ns)
+    overhead_ns = max(0, time.perf_counter_ns() - t_start_ns)
     body = ToolCallResponse(
         correlation_id=correlation_id,
         tool_name=tool_name,
@@ -99,13 +105,21 @@ def create_app(
     *,
     enable_background_sse: bool = True,
     http_transport: httpx.AsyncBaseTransport | None = None,
+    dpop_replay_cache: DPoPReplayCache | RedisDPoPReplayCache | None = None,
 ) -> FastAPI:
     """Create the Inline MCP Gateway FastAPI application."""
     cfg = settings or GatewaySettings.from_env()
     _configure_logging(cfg.log_level)
 
     cache = RevocationFilterCache()
-    dpop_replay_cache = DPoPReplayCache(max_entries=cfg.dpop_replay_cache_max_entries)
+    if dpop_replay_cache is None:
+        if cfg.redis_url:
+            dpop_replay_cache = RedisDPoPReplayCache(
+                cfg.redis_url,
+                socket_timeout_sec=cfg.redis_timeout_sec,
+            )
+        else:
+            dpop_replay_cache = DPoPReplayCache(max_entries=cfg.dpop_replay_cache_max_entries)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -154,6 +168,8 @@ def create_app(
             yield
         finally:
             await sse_worker.stop()
+            if hasattr(dpop_replay_cache, "aclose"):
+                await dpop_replay_cache.aclose()
             await http_client.aclose()
 
     app = FastAPI(
@@ -186,6 +202,18 @@ def create_app(
                         "reason": "GATEWAY_STATE_STALE",
                         "head_seq": cache.head_seq,
                         "last_sync_ns": cache.last_sync_ns,
+                    },
+                )
+        if cfg.require_dpop and isinstance(dpop_replay_cache, RedisDPoPReplayCache):
+            try:
+                await dpop_replay_cache.ping()
+            except DPoPReplayStoreUnavailableError as exc:
+                return JSONResponse(
+                    status_code=503,
+                    content={
+                        "ready": False,
+                        "reason": exc.reason,
+                        "head_seq": cache.head_seq,
                     },
                 )
         return JSONResponse(
@@ -226,7 +254,7 @@ def create_app(
         dpop_proof: str | None = Header(default=None, alias="DPoP"),
         x_delegation_id: str | None = Header(default=None, alias="X-Delegation-Id"),
     ) -> JSONResponse:
-        t_start_mono_ns = time.monotonic_ns()
+        t_start_ns = time.perf_counter_ns()
         extracted = _extract_auth_token(authorization)
         if extracted is None:
             return _deny_response(
@@ -236,7 +264,7 @@ def create_app(
                 decision=EnforcementDecision.DENY_INVALID,
                 http_status=401,
                 error="missing_bearer_token",
-                t_start_mono_ns=t_start_mono_ns,
+                t_start_ns=t_start_ns,
             )
         auth_scheme, token = extracted
 
@@ -253,7 +281,7 @@ def create_app(
                     decision=EnforcementDecision.FAIL_CLOSED_503,
                     http_status=503,
                     error="GATEWAY_STATE_STALE",
-                    t_start_mono_ns=t_start_mono_ns,
+                    t_start_ns=t_start_ns,
                 )
 
         # 2. Cryptographic JWT validation (signature, iss, aud, exp, jti)
@@ -278,7 +306,7 @@ def create_app(
                 decision=exc.decision,
                 http_status=401,
                 error=exc.reason,
-                t_start_mono_ns=t_start_mono_ns,
+                t_start_ns=t_start_ns,
             )
 
         # 2b. RFC 9449 DPoP enforcement & downgrade guard
@@ -291,7 +319,7 @@ def create_app(
                     decision=EnforcementDecision.DENY_DPOP,
                     http_status=401,
                     error="dpop_downgrade_detected",
-                    t_start_mono_ns=t_start_mono_ns,
+                    t_start_ns=t_start_ns,
                 )
             if cfg.require_dpop:
                 return _deny_response(
@@ -301,7 +329,7 @@ def create_app(
                     decision=EnforcementDecision.DENY_DPOP,
                     http_status=401,
                     error="unconstrained_bearer_rejected",
-                    t_start_mono_ns=t_start_mono_ns,
+                    t_start_ns=t_start_ns,
                 )
         elif auth_scheme == "dpop":
             if claims.dpop_jkt is None:
@@ -312,7 +340,7 @@ def create_app(
                     decision=EnforcementDecision.DENY_DPOP,
                     http_status=401,
                     error="token_missing_cnf_jkt",
-                    t_start_mono_ns=t_start_mono_ns,
+                    t_start_ns=t_start_ns,
                 )
             if not dpop_proof:
                 return _deny_response(
@@ -322,11 +350,11 @@ def create_app(
                     decision=EnforcementDecision.DENY_DPOP,
                     http_status=401,
                     error="missing_dpop_proof",
-                    t_start_mono_ns=t_start_mono_ns,
+                    t_start_ns=t_start_ns,
                 )
             expected_htu = cfg.dpop_expected_htu or str(request.url)
             try:
-                verify_dpop_proof(
+                await verify_dpop_proof_async(
                     dpop_proof,
                     access_token=token,
                     expected_jkt=claims.dpop_jkt,
@@ -336,6 +364,21 @@ def create_app(
                     max_age_sec=cfg.dpop_max_age_sec,
                     clock_skew_sec=cfg.dpop_clock_skew_sec,
                 )
+            except DPoPReplayStoreUnavailableError as exc:
+                logger.error(
+                    "DPoP replay store unavailable correlation_id=%s reason=%s",
+                    payload.correlation_id,
+                    exc.reason,
+                )
+                return _deny_response(
+                    correlation_id=payload.correlation_id,
+                    tool_name=payload.tool_name,
+                    mode=cfg.enforcement_mode,
+                    decision=EnforcementDecision.FAIL_CLOSED_503,
+                    http_status=503,
+                    error=exc.reason,
+                    t_start_ns=t_start_ns,
+                )
             except DPoPValidationError as exc:
                 return _deny_response(
                     correlation_id=payload.correlation_id,
@@ -344,7 +387,7 @@ def create_app(
                     decision=EnforcementDecision.DENY_DPOP,
                     http_status=401,
                     error=exc.reason,
-                    t_start_mono_ns=t_start_mono_ns,
+                    t_start_ns=t_start_ns,
                 )
 
         x_del_clean = x_delegation_id.strip() if x_delegation_id else None
@@ -362,7 +405,7 @@ def create_app(
                     decision=EnforcementDecision.DENY_INVALID,
                     http_status=401,
                     error="delegation_id_mismatch",
-                    t_start_mono_ns=t_start_mono_ns,
+                    t_start_ns=t_start_ns,
                 )
 
         effective_delegation_id = claims.delegation_id or x_del_clean or body_del_clean
@@ -387,7 +430,7 @@ def create_app(
                     decision=EnforcementDecision.DENY_REVOKED,
                     http_status=401,
                     error="delegation_branch_revoked",
-                    t_start_mono_ns=t_start_mono_ns,
+                    t_start_ns=t_start_ns,
                 )
 
         elif cfg.enforcement_mode == EnforcementMode.RFC7662_INTROSPECT:
@@ -416,11 +459,11 @@ def create_app(
                     decision=decision,
                     http_status=deny_status,
                     error=reason,
-                    t_start_mono_ns=t_start_mono_ns,
+                    t_start_ns=t_start_ns,
                 )
 
         # 4. Forward allowed request to upstream protected MCP server
-        overhead_ns = max(0, time.monotonic_ns() - t_start_mono_ns)
+        overhead_ns = max(0, time.perf_counter_ns() - t_start_ns)
         t4_ns = time.time_ns()
 
         upstream_headers: dict[str, str] = {
@@ -454,7 +497,7 @@ def create_app(
                 decision=EnforcementDecision.FAIL_CLOSED_503,
                 http_status=503,
                 error=f"upstream_unavailable:{type(exc).__name__}",
-                t_start_mono_ns=t_start_mono_ns,
+                t_start_ns=t_start_ns,
             )
 
         if upstream_resp.status_code != 200:
@@ -504,7 +547,7 @@ class IntrospectTTLCache:
             self.misses += 1
             return False, None
         expires_at_ns, value = entry
-        if time.monotonic_ns() >= expires_at_ns:
+        if time.perf_counter_ns() >= expires_at_ns:
             self._entries.pop(key, None)
             self.misses += 1
             return False, None
@@ -515,7 +558,7 @@ class IntrospectTTLCache:
     def put(self, key: tuple[str, str], value: tuple[EnforcementDecision, str] | None) -> None:
         if self.ttl_ns <= 0:
             return
-        expires_at_ns = time.monotonic_ns() + self.ttl_ns
+        expires_at_ns = time.perf_counter_ns() + self.ttl_ns
         self._entries[key] = (expires_at_ns, value)
         self._entries.move_to_end(key)
         while len(self._entries) > self.max_entries:

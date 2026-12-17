@@ -16,7 +16,7 @@ import jwt
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from .models import CAEPStreamEvent
+from .models import CAEPStreamEvent, EventsSnapshotResponse
 
 CAEP_SESSION_REVOKED_URI = (
     "https://schemas.openid.net/secevent/caep/event-type/session-revoked"
@@ -24,6 +24,7 @@ CAEP_SESSION_REVOKED_URI = (
 SSF_VERIFICATION_URI = (
     "https://schemas.openid.net/secevent/ssf/event-type/verification"
 )
+SNAPSHOT_EVENT_KEY = "snapshot"
 
 
 def _b64url_nopad(data: bytes) -> str:
@@ -186,6 +187,36 @@ class SETKeyRing:
                 SSF_VERIFICATION_URI: {
                     "head_seq": head_seq,
                     "server_time_ns": server_time_ns,
+                }
+            },
+        }
+        return jwt.encode(
+            payload,
+            self._active.private_key,
+            algorithm="ES256",
+            headers={"typ": "secevent+jwt", "alg": "ES256", "kid": self._active.kid},
+        )
+
+    def sign_snapshot_set(
+        self,
+        snapshot: EventsSnapshotResponse,
+        *,
+        iat: int | None = None,
+    ) -> str:
+        """Sign an `EventsSnapshotResponse` as an RFC 8417 `typ=secevent+jwt` JWS."""
+        now = iat if iat is not None else int(time.time())
+        payload: dict[str, Any] = {
+            "iss": self._issuer,
+            "aud": self._audience,
+            "iat": now,
+            "exp": now + self._ttl_sec,
+            "jti": str(uuid4()),
+            "events": {
+                SNAPSHOT_EVENT_KEY: {
+                    "head_seq": snapshot.head_seq,
+                    "revoked_delegation_ids": [str(x) for x in snapshot.revoked_delegation_ids],
+                    "revoked_jtis": list(snapshot.revoked_jtis),
+                    "server_time_ns": snapshot.server_time_ns,
                 }
             },
         }

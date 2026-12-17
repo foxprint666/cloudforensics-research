@@ -25,6 +25,7 @@ class Settings:
     sse_heartbeat_sec: float
     schema_sql_path: Path
     broker_admin_key: str = ""
+    broker_subscriber_key: str = ""
     require_signed_set: bool = False
     set_issuer: str = "http://revocation-broker:8001"
     set_audience: str = "mcp-gateway"
@@ -58,6 +59,7 @@ class Settings:
             sse_heartbeat_sec=float(os.getenv("SSE_HEARTBEAT_SEC", "2")),
             schema_sql_path=Path(schema_override) if schema_override else _default_schema_path(),
             broker_admin_key=os.getenv("BROKER_ADMIN_KEY", ""),
+            broker_subscriber_key=os.getenv("BROKER_SUBSCRIBER_KEY", ""),
             require_signed_set=os.getenv("REQUIRE_SIGNED_SET", "false").lower() in ("1", "true", "yes"),
             set_issuer=os.getenv("SET_ISSUER", "http://revocation-broker:8001"),
             set_audience=os.getenv("SET_AUDIENCE", "mcp-gateway"),

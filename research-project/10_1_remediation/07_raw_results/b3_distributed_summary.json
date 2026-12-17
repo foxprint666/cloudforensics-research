@@ -1,0 +1,30 @@
+{
+  "experiment": "B3_load_balanced_multi_gateway_distributed_dpop",
+  "timestamp_utc": "2026-12-16T17:31:52Z",
+  "s1_lb_ok_200": 20,
+  "s1_upstream_counts": {
+    "172.19.0.3:8002": 10,
+    "172.19.0.2:8004": 10
+  },
+  "s2_gw1_status": 200,
+  "s2_gw2_replay_status": 401,
+  "s2_lb_replay_status": 401,
+  "s2_audit_delta": 1,
+  "s3_agent_c_status": 401,
+  "s3_agent_d_status": 200,
+  "s4_non_200": 0,
+  "s4_ok_200": 44,
+  "s5_stale_503_count": 4,
+  "s5_stale_audit_delta": 0,
+  "s5_recovered_200_count": 4,
+  "s6_outage_503_count": 10,
+  "s6_audit_delta": 0,
+  "s6_recovered_200_count": 4,
+  "s7_gw2_part_503": 5,
+  "s7_gw1_healthy_200": 5,
+  "s7_gw2_healed_200": 4,
+  "s8_max_skew_ms": 0.0,
+  "s8_median_convergence_ms": 18.674,
+  "s8_post_conv_unauth_accepts": 0,
+  "s8_sibling_disruptions": 0
+}

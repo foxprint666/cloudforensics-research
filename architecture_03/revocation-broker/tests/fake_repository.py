@@ -22,6 +22,7 @@ from app.repository import (
     DelegationNotFoundError,
     DuplicateDelegationError,
     InvalidDelegationError,
+    ParentDelegationExpiredError,
     ParentDelegationNotFoundError,
     ParentDelegationRevokedError,
     map_event_type,
@@ -67,6 +68,17 @@ class FakeBrokerRepository:
                 if parent.status == DelegationStatus.REVOKED:
                     raise ParentDelegationRevokedError(
                         f"Parent delegation {req.parent_delegation_id} is already REVOKED"
+                    )
+                if parent.status == DelegationStatus.EXPIRED:
+                    raise ParentDelegationExpiredError(
+                        f"Parent delegation {req.parent_delegation_id} is already EXPIRED"
+                    )
+                parent_expires = parent.expires_at
+                if parent_expires.tzinfo is None:
+                    parent_expires = parent_expires.replace(tzinfo=timezone.utc)
+                if parent_expires <= datetime.now(timezone.utc):
+                    raise ParentDelegationExpiredError(
+                        f"Parent delegation {req.parent_delegation_id} has expired"
                     )
                 root_id = parent.root_delegation_id
 

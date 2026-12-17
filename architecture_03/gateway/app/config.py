@@ -42,12 +42,15 @@ class GatewaySettings:
     jwks_cache_ttl_sec: int
     broker_check_in_introspect: bool
     broker_admin_key: str = ""
+    broker_subscriber_key: str = ""
     sse_heartbeat_sec: float = 2.0
     require_dpop: bool = False
     dpop_max_age_sec: int = 60
     dpop_clock_skew_sec: int = 10
     dpop_replay_cache_max_entries: int = 100_000
     dpop_expected_htu: str | None = None
+    redis_url: str = ""
+    redis_timeout_sec: float = 1.0
     require_signed_set: bool = False
     broker_jwks_url: str = "http://revocation-broker:8001/.well-known/jwks.json"
     set_allowed_issuers: tuple[str, ...] = (
@@ -117,12 +120,18 @@ class GatewaySettings:
             broker_check_in_introspect=os.getenv("BROKER_CHECK_IN_INTROSPECT", "true").lower()
             in ("1", "true", "yes"),
             broker_admin_key=os.getenv("BROKER_ADMIN_KEY", "").strip(),
+            broker_subscriber_key=(
+                os.getenv("BROKER_SUBSCRIBER_KEY", "").strip()
+                or os.getenv("BROKER_ADMIN_KEY", "").strip()
+            ),
             sse_heartbeat_sec=float(os.getenv("SSE_HEARTBEAT_SEC", "2.0")),
             require_dpop=os.getenv("REQUIRE_DPOP", "false").lower() in ("1", "true", "yes"),
             dpop_max_age_sec=int(os.getenv("DPOP_MAX_AGE_SEC", "60")),
             dpop_clock_skew_sec=int(os.getenv("DPOP_CLOCK_SKEW_SEC", "10")),
             dpop_replay_cache_max_entries=int(os.getenv("DPOP_REPLAY_CACHE_MAX_ENTRIES", "100000")),
             dpop_expected_htu=os.getenv("DPOP_EXPECTED_HTU") or None,
+            redis_url=os.getenv("REDIS_URL", "").strip(),
+            redis_timeout_sec=float(os.getenv("REDIS_TIMEOUT_SEC", "1.0")),
             require_signed_set=os.getenv("REQUIRE_SIGNED_SET", "false").lower() in ("1", "true", "yes"),
             broker_jwks_url=os.getenv(
                 "BROKER_JWKS_URL",

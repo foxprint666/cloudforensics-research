@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from psycopg_pool import AsyncConnectionPool
 
 from .config import Settings
@@ -29,6 +29,7 @@ from .repository import (
     DuplicateDelegationError,
     InvalidDelegationError,
     ParentDelegationNotFoundError,
+    ParentDelegationExpiredError,
     ParentDelegationRevokedError,
     PostgresBrokerRepository,
 )
@@ -140,6 +141,78 @@ def create_app(
                 detail="Invalid X-Broker-Admin-Key",
             )
 
+    async def require_broker_subscriber(
+        request: Request,
+        x_broker_subscriber_key: str | None = Header(default=None, alias="X-Broker-Subscriber-Key"),
+        x_broker_admin_key: str | None = Header(default=None, alias="X-Broker-Admin-Key"),
+    ) -> None:
+        """Validate subscriber or admin API key for event stream/snapshot endpoints."""
+        cfg_settings = request.app.state.settings
+        expected_sub = cfg_settings.broker_subscriber_key or cfg_settings.broker_admin_key
+        expected_admin = cfg_settings.broker_admin_key
+        client_ip = request.client.host if request.client else "unknown"
+
+        if not expected_sub and not expected_admin:
+            logger.warning(
+                "Broker subscriber auth failed: client_ip=%s path=%s reason=subscriber_key_not_configured",
+                client_ip,
+                request.url.path,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Broker subscriber authentication is not configured",
+            )
+
+        if x_broker_subscriber_key is not None:
+            if not x_broker_subscriber_key:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Missing X-Broker-Subscriber-Key header",
+                )
+            if not expected_sub or not hmac.compare_digest(
+                x_broker_subscriber_key.encode("utf-8"), expected_sub.encode("utf-8")
+            ):
+                logger.warning(
+                    "Broker subscriber auth failed: client_ip=%s path=%s reason=invalid_subscriber_key",
+                    client_ip,
+                    request.url.path,
+                )
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Invalid X-Broker-Subscriber-Key",
+                )
+            return
+
+        if x_broker_admin_key is not None:
+            if not x_broker_admin_key:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Missing X-Broker-Admin-Key header",
+                )
+            if not expected_admin or not hmac.compare_digest(
+                x_broker_admin_key.encode("utf-8"), expected_admin.encode("utf-8")
+            ):
+                logger.warning(
+                    "Broker subscriber auth failed: client_ip=%s path=%s reason=invalid_admin_key",
+                    client_ip,
+                    request.url.path,
+                )
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Invalid X-Broker-Admin-Key",
+                )
+            return
+
+        logger.warning(
+            "Broker subscriber auth failed: client_ip=%s path=%s reason=missing_subscriber_key",
+            client_ip,
+            request.url.path,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing X-Broker-Subscriber-Key or X-Broker-Admin-Key header",
+        )
+
     @app.get("/.well-known/jwks.json", tags=["keys"])
     async def jwks_discovery(request: Request) -> dict[str, object]:
         kr: SETKeyRing = request.app.state.keyring
@@ -188,7 +261,11 @@ def create_app(
             return await repo.create_delegation(body)
         except ParentDelegationNotFoundError as exc:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-        except (ParentDelegationRevokedError, DuplicateDelegationError) as exc:
+        except (
+            ParentDelegationRevokedError,
+            ParentDelegationExpiredError,
+            DuplicateDelegationError,
+        ) as exc:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
         except InvalidDelegationError as exc:
             raise HTTPException(
@@ -271,7 +348,11 @@ def create_app(
 
         return response
 
-    @app.get("/api/v1/events/stream", tags=["events"])
+    @app.get(
+        "/api/v1/events/stream",
+        tags=["events"],
+        dependencies=[Depends(require_broker_subscriber)],
+    )
     async def stream_events(
         request: Request,
         last_event_id_header: str | None = Header(default=None, alias="Last-Event-ID"),
@@ -340,12 +421,18 @@ def create_app(
 
     @app.get(
         "/api/v1/events/snapshot",
-        response_model=EventsSnapshotResponse,
+        response_model=None,
         tags=["events"],
+        dependencies=[Depends(require_broker_subscriber)],
     )
-    async def get_snapshot(request: Request) -> EventsSnapshotResponse:
+    async def get_snapshot(request: Request) -> EventsSnapshotResponse | Response:
         repo = _get_repo(request)
-        return await repo.get_snapshot()
+        snap = await repo.get_snapshot()
+        if request.app.state.settings.require_signed_set:
+            kr: SETKeyRing = request.app.state.keyring
+            signed_jwt = kr.sign_snapshot_set(snap)
+            return Response(content=signed_jwt, media_type="application/secevent+jwt")
+        return snap
 
     return app
 

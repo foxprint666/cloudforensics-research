@@ -152,7 +152,7 @@ async def test_postgres_create_delegation_derives_root_from_locked_parent() -> N
     pool = _FakePool(
         responses=[
             {"root_delegation_id": actual_root_id},  # parent_ref lookup
-            {"root_delegation_id": actual_root_id, "status": "ACTIVE"},  # parent FOR UPDATE
+            {"root_delegation_id": actual_root_id, "status": "ACTIVE", "expires_at": exp},  # parent FOR UPDATE
             inserted_row,  # INSERT ... RETURNING
         ]
     )
@@ -183,6 +183,54 @@ async def test_postgres_create_delegation_derives_root_from_locked_parent() -> N
 
     lock_sqls = [sql for sql, _ in pool.executed if "FOR UPDATE" in sql]
     assert len(lock_sqls) == 2
+
+
+@pytest.mark.asyncio
+async def test_postgres_create_delegation_rejects_expired_parent() -> None:
+    from datetime import datetime, timedelta, timezone
+    from app.models import DelegationCreateRequest
+    from app.repository import ParentDelegationExpiredError
+
+    actual_root_id = uuid4()
+    parent_id = uuid4()
+    now = datetime.now(timezone.utc)
+    exp = now + timedelta(minutes=15)
+
+    for parent_row in [
+        {"root_delegation_id": actual_root_id, "status": "EXPIRED", "expires_at": exp},
+        {
+            "root_delegation_id": actual_root_id,
+            "status": "ACTIVE",
+            "expires_at": now - timedelta(seconds=1),
+        },
+    ]:
+        pool = _FakePool(
+            responses=[
+                {"root_delegation_id": actual_root_id},
+                parent_row,
+            ]
+        )
+        repo = PostgresBrokerRepository(pool)  # type: ignore[arg-type]
+        req = DelegationCreateRequest(
+            delegation_id=uuid4(),
+            parent_delegation_id=parent_id,
+            root_delegation_id=actual_root_id,
+            child_identity="child-worker",
+            subject="user-alice",
+            issuer="http://keycloak:8080/realms/arch03",
+            audience="mcp-gateway",
+            token_jti=f"jti-{uuid4().hex[:8]}",
+            token_fingerprint_sha256="a" * 64,
+            scope="mcp:tools:read",
+            act_chain=["child-worker"],
+            issued_at=now,
+            expires_at=exp,
+            correlation_id="corr-expired-parent",
+        )
+        with pytest.raises(ParentDelegationExpiredError):
+            await repo.create_delegation(req)
+        lock_sqls = [sql for sql, _ in pool.executed if "FOR UPDATE" in sql]
+        assert len(lock_sqls) == 2
     assert pool.executed[1][1] == (actual_root_id,)
     assert pool.executed[2][1] == (parent_id,)
 

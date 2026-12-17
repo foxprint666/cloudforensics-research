@@ -1,0 +1,497 @@
+{
+  "experiment": "stage10_1_b2_tc_netem_summary",
+  "broker_ip": "172.19.0.5",
+  "gateway_ip": "172.19.0.6",
+  "conditions_count": 8,
+  "total_propagation_trials": 800,
+  "all_zero_unauthorized": true,
+  "conditions": [
+    {
+      "condition": "baseline_0ms_0pct",
+      "delay_ms": 0,
+      "jitter_ms": 0,
+      "distribution": "",
+      "loss_pct": 0.0,
+      "prop_trials": 100,
+      "qdisc_broker": "qdisc noqueue 0: root refcnt 2",
+      "qdisc_gateway": "qdisc noqueue 0: root refcnt 2",
+      "qdisc_broker_cleared": "qdisc noqueue 0: root refcnt 2",
+      "qdisc_gateway_cleared": "qdisc noqueue 0: root refcnt 2",
+      "revoke_ack_summary_ms": {
+        "count": 100,
+        "min_ms": 7.1201,
+        "p50_ms": 10.5635,
+        "max_ms": 71.6895,
+        "mean_ms": 11.8445,
+        "p95_ms": 14.7992,
+        "p99_ms": 67.394
+      },
+      "sse_converge_summary_ms": {
+        "count": 100,
+        "min_ms": 3.0237,
+        "p50_ms": 4.2234,
+        "max_ms": 7.8062,
+        "mean_ms": 4.3536,
+        "p95_ms": 5.8383,
+        "p99_ms": 6.6618
+      },
+      "total_prop_summary_ms": {
+        "count": 100,
+        "min_ms": 14.0159,
+        "p50_ms": 20.1161,
+        "max_ms": 83.9532,
+        "mean_ms": 21.9191,
+        "p95_ms": 32.9908,
+        "p99_ms": 75.3074
+      },
+      "c_status_counts": {
+        "401": 100
+      },
+      "d_status_counts": {
+        "200": 100
+      },
+      "unauthorized_accepted": 0,
+      "false_503_agent_d": 0,
+      "false_503_rate_agent_d": 0.0,
+      "legitimate_denied": 0,
+      "stale_observations": 0,
+      "max_observed_staleness_ms": 0.0,
+      "sse_socket_reconnected": false,
+      "sse_retrans_broker_before": 0,
+      "sse_retrans_broker_after": 0,
+      "sse_retrans_broker_delta": 0,
+      "sse_retrans_gateway_before": 0,
+      "sse_retrans_gateway_after": 0,
+      "sse_retrans_gateway_delta": 0
+    },
+    {
+      "condition": "delay_50ms",
+      "delay_ms": 50,
+      "jitter_ms": 0,
+      "distribution": "",
+      "loss_pct": 0.0,
+      "prop_trials": 100,
+      "qdisc_broker": "qdisc prio 1: root refcnt 25 bands 3 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nqdisc netem 30: parent 1:3 limit 1000 delay 50ms seed 13541478952299237021",
+      "qdisc_gateway": "qdisc prio 1: root refcnt 25 bands 3 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nqdisc netem 30: parent 1:3 limit 1000 delay 50ms seed 1017498762457360110",
+      "qdisc_broker_cleared": "qdisc noqueue 0: root refcnt 2",
+      "qdisc_gateway_cleared": "qdisc noqueue 0: root refcnt 2",
+      "revoke_ack_summary_ms": {
+        "count": 100,
+        "min_ms": 6.667,
+        "p50_ms": 9.1753,
+        "max_ms": 23.8,
+        "mean_ms": 9.5639,
+        "p95_ms": 12.0635,
+        "p99_ms": 15.7053
+      },
+      "sse_converge_summary_ms": {
+        "count": 100,
+        "min_ms": 49.8222,
+        "p50_ms": 59.9522,
+        "max_ms": 67.2613,
+        "mean_ms": 59.1567,
+        "p95_ms": 65.4282,
+        "p99_ms": 66.8317
+      },
+      "total_prop_summary_ms": {
+        "count": 100,
+        "min_ms": 62.5507,
+        "p50_ms": 74.3678,
+        "max_ms": 89.6321,
+        "mean_ms": 73.6448,
+        "p95_ms": 81.026,
+        "p99_ms": 86.7973
+      },
+      "c_status_counts": {
+        "401": 100
+      },
+      "d_status_counts": {
+        "200": 100
+      },
+      "unauthorized_accepted": 0,
+      "false_503_agent_d": 0,
+      "false_503_rate_agent_d": 0.0,
+      "legitimate_denied": 0,
+      "stale_observations": 0,
+      "max_observed_staleness_ms": 0.0,
+      "sse_socket_reconnected": false,
+      "sse_retrans_broker_before": 0,
+      "sse_retrans_broker_after": 0,
+      "sse_retrans_broker_delta": 0,
+      "sse_retrans_gateway_before": 0,
+      "sse_retrans_gateway_after": 0,
+      "sse_retrans_gateway_delta": 0
+    },
+    {
+      "condition": "delay_100ms",
+      "delay_ms": 100,
+      "jitter_ms": 0,
+      "distribution": "",
+      "loss_pct": 0.0,
+      "prop_trials": 100,
+      "qdisc_broker": "qdisc prio 1: root refcnt 25 bands 3 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nqdisc netem 30: parent 1:3 limit 1000 delay 100ms seed 7522456589088289416",
+      "qdisc_gateway": "qdisc prio 1: root refcnt 25 bands 3 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nqdisc netem 30: parent 1:3 limit 1000 delay 100ms seed 6532606744196373147",
+      "qdisc_broker_cleared": "qdisc noqueue 0: root refcnt 2",
+      "qdisc_gateway_cleared": "qdisc noqueue 0: root refcnt 2",
+      "revoke_ack_summary_ms": {
+        "count": 100,
+        "min_ms": 6.8576,
+        "p50_ms": 9.7714,
+        "max_ms": 66.8543,
+        "mean_ms": 11.1325,
+        "p95_ms": 17.697,
+        "p99_ms": 25.5142
+      },
+      "sse_converge_summary_ms": {
+        "count": 100,
+        "min_ms": 100.9607,
+        "p50_ms": 109.6804,
+        "max_ms": 127.9323,
+        "mean_ms": 109.4068,
+        "p95_ms": 116.5506,
+        "p99_ms": 121.358
+      },
+      "total_prop_summary_ms": {
+        "count": 100,
+        "min_ms": 112.6899,
+        "p50_ms": 125.6129,
+        "max_ms": 179.0115,
+        "mean_ms": 126.1633,
+        "p95_ms": 138.1975,
+        "p99_ms": 149.6679
+      },
+      "c_status_counts": {
+        "401": 100
+      },
+      "d_status_counts": {
+        "200": 100
+      },
+      "unauthorized_accepted": 0,
+      "false_503_agent_d": 0,
+      "false_503_rate_agent_d": 0.0,
+      "legitimate_denied": 0,
+      "stale_observations": 0,
+      "max_observed_staleness_ms": 0.0,
+      "sse_socket_reconnected": false,
+      "sse_retrans_broker_before": 0,
+      "sse_retrans_broker_after": 0,
+      "sse_retrans_broker_delta": 0,
+      "sse_retrans_gateway_before": 0,
+      "sse_retrans_gateway_after": 0,
+      "sse_retrans_gateway_delta": 0
+    },
+    {
+      "condition": "delay_250ms",
+      "delay_ms": 250,
+      "jitter_ms": 0,
+      "distribution": "",
+      "loss_pct": 0.0,
+      "prop_trials": 100,
+      "qdisc_broker": "qdisc prio 1: root refcnt 25 bands 3 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nqdisc netem 30: parent 1:3 limit 1000 delay 250ms seed 14989186473727253626",
+      "qdisc_gateway": "qdisc prio 1: root refcnt 25 bands 3 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nqdisc netem 30: parent 1:3 limit 1000 delay 250ms seed 5574747545727145864",
+      "qdisc_broker_cleared": "qdisc noqueue 0: root refcnt 2",
+      "qdisc_gateway_cleared": "qdisc noqueue 0: root refcnt 2",
+      "revoke_ack_summary_ms": {
+        "count": 100,
+        "min_ms": 7.0826,
+        "p50_ms": 9.0589,
+        "max_ms": 68.9456,
+        "mean_ms": 10.3265,
+        "p95_ms": 12.1629,
+        "p99_ms": 64.8404
+      },
+      "sse_converge_summary_ms": {
+        "count": 100,
+        "min_ms": 248.9675,
+        "p50_ms": 258.0511,
+        "max_ms": 267.6031,
+        "mean_ms": 257.9819,
+        "p95_ms": 265.2856,
+        "p99_ms": 267.5348
+      },
+      "total_prop_summary_ms": {
+        "count": 100,
+        "min_ms": 263.0168,
+        "p50_ms": 272.4126,
+        "max_ms": 337.7338,
+        "mean_ms": 273.3453,
+        "p95_ms": 282.6922,
+        "p99_ms": 324.0792
+      },
+      "c_status_counts": {
+        "401": 100
+      },
+      "d_status_counts": {
+        "200": 100
+      },
+      "unauthorized_accepted": 0,
+      "false_503_agent_d": 0,
+      "false_503_rate_agent_d": 0.0,
+      "legitimate_denied": 0,
+      "stale_observations": 0,
+      "max_observed_staleness_ms": 0.0,
+      "sse_socket_reconnected": false,
+      "sse_retrans_broker_before": 0,
+      "sse_retrans_broker_after": 1,
+      "sse_retrans_broker_delta": 1,
+      "sse_retrans_gateway_before": 0,
+      "sse_retrans_gateway_after": 0,
+      "sse_retrans_gateway_delta": 0
+    },
+    {
+      "condition": "delay_500ms",
+      "delay_ms": 500,
+      "jitter_ms": 0,
+      "distribution": "",
+      "loss_pct": 0.0,
+      "prop_trials": 100,
+      "qdisc_broker": "qdisc prio 1: root refcnt 25 bands 3 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nqdisc netem 30: parent 1:3 limit 1000 delay 500ms seed 14157279581449399500",
+      "qdisc_gateway": "qdisc prio 1: root refcnt 25 bands 3 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nqdisc netem 30: parent 1:3 limit 1000 delay 500ms seed 542202254494171368",
+      "qdisc_broker_cleared": "qdisc noqueue 0: root refcnt 2",
+      "qdisc_gateway_cleared": "qdisc noqueue 0: root refcnt 2",
+      "revoke_ack_summary_ms": {
+        "count": 100,
+        "min_ms": 6.4912,
+        "p50_ms": 9.043,
+        "max_ms": 13.3272,
+        "mean_ms": 9.3568,
+        "p95_ms": 12.6511,
+        "p99_ms": 13.2946
+      },
+      "sse_converge_summary_ms": {
+        "count": 100,
+        "min_ms": 500.206,
+        "p50_ms": 507.4179,
+        "max_ms": 524.4313,
+        "mean_ms": 507.856,
+        "p95_ms": 515.0905,
+        "p99_ms": 516.8014
+      },
+      "total_prop_summary_ms": {
+        "count": 100,
+        "min_ms": 513.4274,
+        "p50_ms": 522.3579,
+        "max_ms": 543.634,
+        "mean_ms": 522.302,
+        "p95_ms": 530.5554,
+        "p99_ms": 534.8379
+      },
+      "c_status_counts": {
+        "401": 100
+      },
+      "d_status_counts": {
+        "200": 100
+      },
+      "unauthorized_accepted": 0,
+      "false_503_agent_d": 0,
+      "false_503_rate_agent_d": 0.0,
+      "legitimate_denied": 0,
+      "stale_observations": 0,
+      "max_observed_staleness_ms": 0.0,
+      "sse_socket_reconnected": false,
+      "sse_retrans_broker_before": 1,
+      "sse_retrans_broker_after": 2,
+      "sse_retrans_broker_delta": 1,
+      "sse_retrans_gateway_before": 0,
+      "sse_retrans_gateway_after": 0,
+      "sse_retrans_gateway_delta": 0
+    },
+    {
+      "condition": "jitter_100ms_25ms_normal",
+      "delay_ms": 100,
+      "jitter_ms": 25,
+      "distribution": "normal",
+      "loss_pct": 0.0,
+      "prop_trials": 100,
+      "qdisc_broker": "qdisc prio 1: root refcnt 25 bands 3 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nqdisc netem 30: parent 1:3 limit 1000 delay 100ms  25ms seed 14976296151349052123",
+      "qdisc_gateway": "qdisc prio 1: root refcnt 25 bands 3 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nqdisc netem 30: parent 1:3 limit 1000 delay 100ms  25ms seed 1314973008165304251",
+      "qdisc_broker_cleared": "qdisc noqueue 0: root refcnt 2",
+      "qdisc_gateway_cleared": "qdisc noqueue 0: root refcnt 2",
+      "revoke_ack_summary_ms": {
+        "count": 100,
+        "min_ms": 6.9355,
+        "p50_ms": 8.7768,
+        "max_ms": 65.3585,
+        "mean_ms": 9.864,
+        "p95_ms": 13.3832,
+        "p99_ms": 23.2575
+      },
+      "sse_converge_summary_ms": {
+        "count": 100,
+        "min_ms": 41.7242,
+        "p50_ms": 108.5082,
+        "max_ms": 174.6111,
+        "mean_ms": 109.0409,
+        "p95_ms": 153.1069,
+        "p99_ms": 166.068
+      },
+      "total_prop_summary_ms": {
+        "count": 100,
+        "min_ms": 59.9267,
+        "p50_ms": 123.1806,
+        "max_ms": 194.1392,
+        "mean_ms": 124.0323,
+        "p95_ms": 166.3202,
+        "p99_ms": 177.4437
+      },
+      "c_status_counts": {
+        "401": 100
+      },
+      "d_status_counts": {
+        "200": 100
+      },
+      "unauthorized_accepted": 0,
+      "false_503_agent_d": 0,
+      "false_503_rate_agent_d": 0.0,
+      "legitimate_denied": 0,
+      "stale_observations": 0,
+      "max_observed_staleness_ms": 0.0,
+      "sse_socket_reconnected": false,
+      "sse_retrans_broker_before": 2,
+      "sse_retrans_broker_after": 2,
+      "sse_retrans_broker_delta": 0,
+      "sse_retrans_gateway_before": 0,
+      "sse_retrans_gateway_after": 0,
+      "sse_retrans_gateway_delta": 0
+    },
+    {
+      "condition": "loss_1pct",
+      "delay_ms": 0,
+      "jitter_ms": 0,
+      "distribution": "",
+      "loss_pct": 1.0,
+      "prop_trials": 100,
+      "qdisc_broker": "qdisc prio 1: root refcnt 25 bands 3 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nqdisc netem 30: parent 1:3 limit 1000 loss 1% seed 17341491651838630522",
+      "qdisc_gateway": "qdisc prio 1: root refcnt 25 bands 3 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nqdisc netem 30: parent 1:3 limit 1000 loss 1% seed 15204472500066724843",
+      "qdisc_broker_cleared": "qdisc noqueue 0: root refcnt 2",
+      "qdisc_gateway_cleared": "qdisc noqueue 0: root refcnt 2",
+      "revoke_ack_summary_ms": {
+        "count": 100,
+        "min_ms": 6.6547,
+        "p50_ms": 8.9775,
+        "max_ms": 71.6202,
+        "mean_ms": 10.5535,
+        "p95_ms": 14.2162,
+        "p99_ms": 64.5607
+      },
+      "sse_converge_summary_ms": {
+        "count": 100,
+        "min_ms": 3.0168,
+        "p50_ms": 4.1669,
+        "max_ms": 11.3289,
+        "mean_ms": 4.5864,
+        "p95_ms": 7.3909,
+        "p99_ms": 9.1394
+      },
+      "total_prop_summary_ms": {
+        "count": 100,
+        "min_ms": 13.4049,
+        "p50_ms": 18.4952,
+        "max_ms": 84.5956,
+        "mean_ms": 20.3924,
+        "p95_ms": 27.8264,
+        "p99_ms": 73.9339
+      },
+      "c_status_counts": {
+        "401": 100
+      },
+      "d_status_counts": {
+        "200": 100
+      },
+      "unauthorized_accepted": 0,
+      "false_503_agent_d": 0,
+      "false_503_rate_agent_d": 0.0,
+      "legitimate_denied": 0,
+      "stale_observations": 0,
+      "max_observed_staleness_ms": 0.0,
+      "sse_socket_reconnected": false,
+      "sse_retrans_broker_before": 2,
+      "sse_retrans_broker_after": 2,
+      "sse_retrans_broker_delta": 0,
+      "sse_retrans_gateway_before": 0,
+      "sse_retrans_gateway_after": 0,
+      "sse_retrans_gateway_delta": 0
+    },
+    {
+      "condition": "loss_5pct",
+      "delay_ms": 0,
+      "jitter_ms": 0,
+      "distribution": "",
+      "loss_pct": 5.0,
+      "prop_trials": 100,
+      "qdisc_broker": "qdisc prio 1: root refcnt 25 bands 3 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nqdisc netem 30: parent 1:3 limit 1000 loss 5% seed 11906115800745870404",
+      "qdisc_gateway": "qdisc prio 1: root refcnt 25 bands 3 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nqdisc netem 30: parent 1:3 limit 1000 loss 5% seed 12420808941840701366",
+      "qdisc_broker_cleared": "qdisc noqueue 0: root refcnt 2",
+      "qdisc_gateway_cleared": "qdisc noqueue 0: root refcnt 2",
+      "revoke_ack_summary_ms": {
+        "count": 100,
+        "min_ms": 6.968,
+        "p50_ms": 8.6579,
+        "max_ms": 16.1285,
+        "mean_ms": 8.7587,
+        "p95_ms": 10.6113,
+        "p99_ms": 11.8238
+      },
+      "sse_converge_summary_ms": {
+        "count": 100,
+        "min_ms": 3.0149,
+        "p50_ms": 3.9751,
+        "max_ms": 227.1848,
+        "mean_ms": 8.5223,
+        "p95_ms": 5.8202,
+        "p99_ms": 223.1082
+      },
+      "total_prop_summary_ms": {
+        "count": 100,
+        "min_ms": 13.828,
+        "p50_ms": 17.3627,
+        "max_ms": 242.1442,
+        "mean_ms": 22.0544,
+        "p95_ms": 23.1938,
+        "p99_ms": 237.2167
+      },
+      "c_status_counts": {
+        "401": 100
+      },
+      "d_status_counts": {
+        "200": 100
+      },
+      "unauthorized_accepted": 0,
+      "false_503_agent_d": 0,
+      "false_503_rate_agent_d": 0.0,
+      "legitimate_denied": 0,
+      "stale_observations": 0,
+      "max_observed_staleness_ms": 0.0,
+      "sse_socket_reconnected": false,
+      "sse_retrans_broker_before": 2,
+      "sse_retrans_broker_after": 4,
+      "sse_retrans_broker_delta": 2,
+      "sse_retrans_gateway_before": 0,
+      "sse_retrans_gateway_after": 0,
+      "sse_retrans_gateway_delta": 0
+    }
+  ],
+  "reconnect_recovery": {
+    "condition": "sse_pause_unpause_recovery",
+    "num_trials": 10,
+    "all_values_ms": [
+      21.9081,
+      17.1421,
+      19.6853,
+      27.9405,
+      21.9726,
+      31.451,
+      16.1265,
+      17.689,
+      18.5427,
+      20.6819
+    ],
+    "min_ms": 16.1265,
+    "median_ms": 20.1836,
+    "max_ms": 31.451,
+    "mean_ms": 21.314,
+    "unauthorized_accepted": 0,
+    "false_503_agent_d": 0
+  },
+  "timestamp_ns": 1797441510402176400
+}

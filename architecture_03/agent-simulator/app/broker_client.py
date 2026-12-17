@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any
 from uuid import UUID
 
@@ -23,12 +24,23 @@ class BrokerClient:
     def __init__(self, config: SimulatorConfig, http_client: httpx.AsyncClient) -> None:
         self._base = config.broker_url
         self._admin_key = config.broker_admin_key
+        self._subscriber_key = (
+            getattr(config, "broker_subscriber_key", "")
+            or os.getenv("BROKER_SUBSCRIBER_KEY", "")
+            or config.broker_admin_key
+        ).strip()
         self._http = http_client
 
     def _admin_headers(self) -> dict[str, str]:
         """Return X-Broker-Admin-Key header dict when BROKER_ADMIN_KEY is configured."""
         if self._admin_key:
             return {"X-Broker-Admin-Key": self._admin_key}
+        return {}
+
+    def _subscriber_headers(self) -> dict[str, str]:
+        """Return X-Broker-Subscriber-Key header dict when configured."""
+        if self._subscriber_key:
+            return {"X-Broker-Subscriber-Key": self._subscriber_key}
         return {}
 
     async def healthz(self) -> dict[str, Any]:
@@ -72,8 +84,9 @@ class BrokerClient:
 
     async def get_snapshot(self) -> dict[str, Any]:
         """Fetch current broker snapshot (supports both /events/snapshot and /filter/snapshot)."""
-        resp = await self._http.get(f"{self._base}/api/v1/events/snapshot")
+        headers = self._subscriber_headers()
+        resp = await self._http.get(f"{self._base}/api/v1/events/snapshot", headers=headers)
         if resp.status_code == 404:
-            resp = await self._http.get(f"{self._base}/api/v1/filter/snapshot")
+            resp = await self._http.get(f"{self._base}/api/v1/filter/snapshot", headers=headers)
         resp.raise_for_status()
         return resp.json()

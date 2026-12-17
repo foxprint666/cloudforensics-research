@@ -78,10 +78,10 @@ async def test_management_endpoints_reject_missing_and_invalid_admin_key(
             assert secret_invalid_key not in log_text
             assert test_settings.broker_admin_key not in log_text
 
-            # Public health & snapshot endpoints remain accessible without admin key
+            # Public health endpoints remain accessible; snapshot requires subscriber/admin key
             assert (await ac.get("/healthz")).status_code == 200
             assert (await ac.get("/health/ready")).status_code == 200
-            assert (await ac.get("/api/v1/events/snapshot")).status_code == 200
+            assert (await ac.get("/api/v1/events/snapshot")).status_code == 401
 
             # Valid admin key -> succeeds
             good_headers = {"X-Broker-Admin-Key": test_settings.broker_admin_key}

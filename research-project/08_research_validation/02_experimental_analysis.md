@@ -39,7 +39,7 @@ Observing $k = 0$ failures in $N$ trials **never proves true failure probability
 
 | Scope | Trials ($N$) | Observed Failures ($k$) | Clopper-Pearson 95% Upper (1-sided) | Clopper-Pearson 95% Upper (2-sided) | Rule-of-Three ($3/N$) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Overall Matrix** | **6,400** | 0 | **0.000468 (0.0468%)** | **0.000576 (0.0576%)** | **0.000469 (0.0469%)** |
+| **Overall Matrix (Single-Host, Post-Sync)** | **6,400** | 0 | **0.000468 (0.0468%)** | **0.000576 (0.0576%)** | **0.000469 (0.0469%)** |
 | Pooled $N=1000$ | 4,000 | 0 | 0.000749 (0.0749%) | 0.000922 (0.0922%) | 0.000750 (0.0750%) |
 | Pooled $N=500$ | 2,000 | 0 | 0.001497 (0.1497%) | 0.001843 (0.1843%) | 0.001500 (0.1500%) |
 | Per-Concurrency ($c \in \{1,5,10,25\}$) | 1,600 | 0 | 0.001871 (0.1871%) | 0.002303 (0.2303%) | 0.001875 (0.1875%) |
@@ -47,9 +47,9 @@ Observing $k = 0$ failures in $N$ trials **never proves true failure probability
 | Individual Cell ($N=500$) | 500 | 0 | 0.005974 (0.5974%) | 0.007351 (0.7351%) | 0.006000 (0.6000%) |
 | Individual Cell ($N=100$) | 100 | 0 | 0.029513 (2.9513%) | 0.036217 (3.6217%) | 0.030000 (3.0000%) |
 
-**Correlation & Independence Caveats:**
-1. Trials within each batch share a single broker, PostgreSQL database, and SSE gateway instance, introducing temporal and resource-contention correlation (reflected in trial p50 rising from ~150 ms at $c=1$ to ~3,037–3,309 ms at $c=25$).
-2. Because trials are not strictly independent ($N_{\text{eff}} \le 6,400$), the 0.0468% one-sided Clopper-Pearson bound is an **optimistic** lower bound on the true upper failure-rate limit.
+**Correlation, Scope & Independence Caveats:**
+1. Trials within each batch share a single broker, PostgreSQL database, and SSE gateway instance on a single host, introducing temporal and resource-contention correlation (reflected in trial p50 rising from ~150 ms at $c=1$ to ~3,037–3,309 ms at $c=25$).
+2. **Single-Host, Post-Sync Estimate with Non-Independence Limitations:** Because trials are not strictly independent ($N_{\text{eff}} \le 6,400$) and ran on a single host, the `0.0468%` one-sided Clopper-Pearson bound is strictly a **single-host, post-sync** estimate and an **optimistic** lower bound on the true upper failure-rate limit. Furthermore, **broker revocation ACK does not equal global gateway convergence or in-flight request closure**: `0 / 6,400` applies only to `post_sync_unauthorized_accepted` after SSE sync convergence, whereas `7,703 / 8,212` concurrent in-window calls were allowed prior to sync convergence (with `509 / 8,212` denied mid-window).
 3. In the 600 stored `trial_samples`, `mint_vs_revoke_tight_window` produced 74 expected `409 Conflict` responses when minting a child after parent revocation—confirming atomic broker-side rejection of late child mints.
 
 ---

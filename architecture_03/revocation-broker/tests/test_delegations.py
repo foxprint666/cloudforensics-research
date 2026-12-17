@@ -138,6 +138,43 @@ async def test_descendants_dag_traversal(client: httpx.AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
+async def test_create_child_under_expired_parent_returns_409(
+    client: httpx.AsyncClient, fake_repo
+) -> None:
+    from datetime import datetime, timedelta, timezone
+    from uuid import UUID
+    from app.models import DelegationStatus
+
+    # 1. Parent with status=EXPIRED -> 409
+    parent_status_exp = make_delegation_payload(child_identity="parent-status-exp")
+    assert (await client.post("/api/v1/delegations", json=parent_status_exp)).status_code == 201
+    p_rec = fake_repo.delegations[UUID(parent_status_exp["delegation_id"])]
+    fake_repo.delegations[p_rec.delegation_id] = p_rec.model_copy(
+        update={"status": DelegationStatus.EXPIRED}
+    )
+    child_1 = make_delegation_payload(
+        parent_delegation_id=UUID(parent_status_exp["delegation_id"]),
+        child_identity="child-of-status-exp",
+    )
+    resp_1 = await client.post("/api/v1/delegations", json=child_1)
+    assert resp_1.status_code == 409
+
+    # 2. Parent with status=ACTIVE but expires_at <= now_utc -> 409
+    parent_time_exp = make_delegation_payload(child_identity="parent-time-exp")
+    assert (await client.post("/api/v1/delegations", json=parent_time_exp)).status_code == 201
+    p2_rec = fake_repo.delegations[UUID(parent_time_exp["delegation_id"])]
+    fake_repo.delegations[p2_rec.delegation_id] = p2_rec.model_copy(
+        update={"expires_at": datetime.now(timezone.utc) - timedelta(seconds=5)}
+    )
+    child_2 = make_delegation_payload(
+        parent_delegation_id=UUID(parent_time_exp["delegation_id"]),
+        child_identity="child-of-time-exp",
+    )
+    resp_2 = await client.post("/api/v1/delegations", json=child_2)
+    assert resp_2.status_code == 409
+
+
+@pytest.mark.asyncio
 async def test_check_delegation_endpoint(
     client: httpx.AsyncClient, fake_repo, test_settings
 ) -> None:

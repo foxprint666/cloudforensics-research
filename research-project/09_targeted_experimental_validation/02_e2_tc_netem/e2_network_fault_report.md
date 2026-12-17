@@ -22,18 +22,18 @@ Each of the 10 scenarios executes:
 
 ## 2. Observed Results (All 10 Scenarios)
 
-| Scenario | $N$ | Conc | 200 OK | 503 | Err | RTT p50 (ms) | RTT p95 (ms) | RTT p99 (ms) | RTT Max (ms) | Prop p50 (ms) | Prop p99 (ms) | SSE Rec (ms) | Unauth | Legit Denied | Retrans (Broker / GW) |
+| Scenario | $N$ | Conc | 200 OK | 503 | Err | RTT p50 (ms) | RTT p95 (ms) | RTT p99 (ms) | RTT Max (ms) | Prop p50 (ms, $n=5$) | Prop p95/p99 | SSE Rec (ms) | Unauth | Legit Denied | Retrans (Broker / GW) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `delay_0ms_loss_0pct` | 100 | 10 | 100 | 0 | 0 | 51.58 | 93.52 | 128.01 | 205.23 | 23.92 | 28.45 | 19.52 | 0 | 0 | 0 / 0 |
-| `delay_50ms_loss_0pct` | 100 | 10 | 100 | 0 | 0 | 114.39 | 235.86 | 246.72 | 247.03 | 681.49 | 684.28 | 624.42 | 0 | 0 | 0 / 0 |
-| `delay_100ms_loss_0pct` | 100 | 10 | 100 | 0 | 0 | 211.46 | 428.30 | 435.63 | 435.94 | 1329.29 | 1354.57 | 1323.69 | 0 | 0 | 0 / 0 |
-| `delay_250ms_loss_0pct` | 100 | 10 | 100 | 0 | 0 | 510.27 | 1033.14 | 1037.09 | 1040.00 | 3532.58 | 4022.84 | 3277.99 | 0 | 0 | 1 / 0 |
-| `delay_500ms_loss_0pct` | 100 | 10 | 100 | 0 | 0 | 1011.27 | 2038.65 | 2045.97 | 2046.37 | 7034.17 | 7426.65 | 6527.71 | 0 | 0 | 1 / 0 |
-| `delay_0ms_loss_1pct` | 500 | 20 | 500 | 0 | 0 | 97.14 | 303.47 | 466.65 | 605.61 | 21.19 | 231.27 | 15.64 | 0 | 0 | 3 / 21 |
-| `delay_0ms_loss_5pct` | 500 | 20 | 500 | 0 | 0 | 89.92 | 314.48 | 547.34 | 1075.38 | 23.42 | 479.10 | 221.56 | 0 | 0 | 15 / 133 |
-| `delay_100ms_loss_1pct` | 500 | 20 | 500 | 0 | 0 | 210.90 | 436.36 | 667.58 | 691.14 | 1337.60 | 1514.76 | 1322.29 | 0 | 0 | 2 / 22 |
-| `delay_250ms_loss_5pct` | 500 | 20 | 500 | 0 | 0 | 509.70 | 1305.53 | 1729.04 | 2536.02 | 4010.81 | 4474.45 | 3768.97 | 0 | 0 | 26 / 105 |
-| `delay_50ms_jitter_10ms` | 100 | 10 | 100 | 0 | 0 | 118.33 | 223.20 | 239.33 | 256.63 | 706.13 | 764.46 | 601.39 | 0 | 0 | 0 / 0 |
+| `delay_0ms_loss_0pct` | 100 | 10 | 100 | 0 | 0 | 51.58 | 93.52 | 128.01 | 205.23 | 23.92 | *superseded ($n=5$)* | 19.52 | 0 | 0 | 0 / 0 |
+| `delay_50ms_loss_0pct` | 100 | 10 | 100 | 0 | 0 | 114.39 | 235.86 | 246.72 | 247.03 | 681.49 | *superseded ($n=5$)* | 624.42 | 0 | 0 | 0 / 0 |
+| `delay_100ms_loss_0pct` | 100 | 10 | 100 | 0 | 0 | 211.46 | 428.30 | 435.63 | 435.94 | 1329.29 | *superseded ($n=5$)* | 1323.69 | 0 | 0 | 0 / 0 |
+| `delay_250ms_loss_0pct` | 100 | 10 | 100 | 0 | 0 | 510.27 | 1033.14 | 1037.09 | 1040.00 | 3532.58 | *superseded ($n=5$)* | 3277.99 | 0 | 0 | 1 / 0 |
+| `delay_500ms_loss_0pct` | 100 | 10 | 100 | 0 | 0 | 1011.27 | 2038.65 | 2045.97 | 2046.37 | 7034.17 | *superseded ($n=5$)* | 6527.71 | 0 | 0 | 1 / 0 |
+| `delay_0ms_loss_1pct` | 500 | 20 | 500 | 0 | 0 | 97.14 | 303.47 | 466.65 | 605.61 | 21.19 | *superseded ($n=5$)* | 15.64 | 0 | 0 | 3 / 21 |
+| `delay_0ms_loss_5pct` | 500 | 20 | 500 | 0 | 0 | 89.92 | 314.48 | 547.34 | 1075.38 | 23.42 | *superseded ($n=5$)* | 221.56 | 0 | 0 | 15 / 133 |
+| `delay_100ms_loss_1pct` | 500 | 20 | 500 | 0 | 0 | 210.90 | 436.36 | 667.58 | 691.14 | 1337.60 | *superseded ($n=5$)* | 1322.29 | 0 | 0 | 2 / 22 |
+| `delay_250ms_loss_5pct` | 500 | 20 | 500 | 0 | 0 | 509.70 | 1305.53 | 1729.04 | 2536.02 | 4010.81 | *superseded ($n=5$)* | 3768.97 | 0 | 0 | 26 / 105 |
+| `delay_50ms_jitter_10ms` | 100 | 10 | 100 | 0 | 0 | 118.33 | 223.20 | 239.33 | 256.63 | 706.13 | *superseded ($n=5$)* | 601.39 | 0 | 0 | 0 / 0 |
 
 ---
 
@@ -42,4 +42,7 @@ Each of the 10 scenarios executes:
 1. **Zero Unauthorized Accepts & Zero Errors Across 2,600 Tool Calls + 50 Revocation Trials:** Every scenario achieved `200/200` (or `500/500`) HTTP `200 OK` on healthy `agent-d` traffic, `0` false-positive `503`s (`MAX_STALENESS_MS = 5000 ms`, broker heartbeat `2 s`), `0` unauthorized `agent-c` accepts post-revocation, and `0` legitimate sibling denials.
 2. **Real Kernel TCP Retransmission Behavior:** Unlike user-space `AsyncFaultProxy`, `tc netem` triggered genuine Linux kernel TCP retransmissions (`Tcp:RetransSegs` deltas of `21` and `133` on `mcp-gateway` at `1%` and `5%` loss), producing realistic tail-latency amplification (`delay_250ms_loss_5pct`: p50 `509.70 ms` vs. p99 `1729.04 ms`, max `2536.02 ms`).
 3. **Propagation Scaling Under WAN Delay:** Because `tc netem` shaped egress on both `revocation-broker` and `mcp-gateway`, end-to-end measured propagation (`revoke_branch` HTTP round-trip + SSE event delivery + gateway status poll + `agent-c` check) scaled linearly with WAN delay (`23.92 ms` at `0 ms` to `7034.17 ms` at `500 ms`), while SSE pause/unpause recovery completed cleanly in every scenario.
-4. **Methodology Note:** In an initial run, `delay_250ms_loss_5pct` hit a stale HTTP/1.1 keep-alive disconnect (`RemoteProtocolError`) during unmeasured `build_delegation_tree` setup; adding keep-alive setup retries (without retrying measured tool calls) allowed all 10 scenarios to complete cleanly.
+4. **Methodology & Statistical Scope Notes (Stage 10.1 A6):**
+   - **Underpowered `prop_trials=5` (`p95`/`p99` Removed/Superseded):** Because each scenario ran only $n=5$ revocation propagation trials, `p95`/`p99` propagation claims are statistically underpowered and have been removed from Table 2 (marked as **superseded pending Stage 10.1 B2** high-$N$ propagation testing).
+   - **Boundary & Metric Distinction:** `RTT` columns measure end-to-end client request latency, whereas `Prop` measures end-to-end revocation-to-gateway enforcement visibility. **Broker revocation ACK does not equal global gateway convergence or in-flight request closure.**
+   - In an initial run, `delay_250ms_loss_5pct` hit a stale HTTP/1.1 keep-alive disconnect (`RemoteProtocolError`) during unmeasured `build_delegation_tree` setup; adding keep-alive setup retries (without retrying measured tool calls) allowed all 10 scenarios to complete cleanly.

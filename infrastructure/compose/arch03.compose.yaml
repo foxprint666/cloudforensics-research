@@ -116,6 +116,8 @@ services:
       SCHEMA_SQL_PATH: /app/delegation_schema.sql
       BROKER_DB_PATH: /data/broker_lineage.db
       BROKER_ADMIN_KEY: ${BROKER_ADMIN_KEY:-arch03_dev_broker_admin_key}
+      BROKER_SUBSCRIBER_KEY: ${BROKER_SUBSCRIBER_KEY:-arch03_dev_broker_subscriber_key}
+      REQUIRE_SIGNED_SET: ${REQUIRE_SIGNED_SET:-false}
       SSE_HEARTBEAT_SEC: ${SSE_HEARTBEAT_SEC:-2}
       LOG_LEVEL: INFO
     ports:
@@ -156,16 +158,19 @@ services:
     working_dir: /app
     environment:
       APP_ENV: local-lab
-      KEYCLOAK_JWKS_URL: http://keycloak:8080/realms/arch03/protocol/openid-connect/certs
+      KEYCLOAK_JWKS_URL: ${KEYCLOAK_JWKS_URL:-http://keycloak:8080/realms/arch03/protocol/openid-connect/certs}
       KEYCLOAK_INTROSPECT_URL: http://keycloak:8080/realms/arch03/protocol/openid-connect/token/introspect
       BROKER_SSE_URL: http://revocation-broker:8001/api/v1/events/stream
       BROKER_SNAPSHOT_URL: http://revocation-broker:8001/api/v1/events/snapshot
       UPSTREAM_MCP_URL: http://mock-mcp-server:8003
       BROKER_ADMIN_KEY: ${BROKER_ADMIN_KEY:-arch03_dev_broker_admin_key}
+      BROKER_SUBSCRIBER_KEY: ${BROKER_SUBSCRIBER_KEY:-arch03_dev_broker_subscriber_key}
       GATEWAY_SECRET: ${GATEWAY_SECRET:-arch03_dev_gateway_secret}
       GATEWAY_INTERNAL_SECRETS: ${GATEWAY_INTERNAL_SECRETS:-arch03_dev_gateway_secret}
       # Enforcement mode for Stage 7 experiments: "broker_sse" | "rfc7662_introspect" | "none"
       ENFORCEMENT_MODE: ${ENFORCEMENT_MODE:-broker_sse}
+      REQUIRE_DPOP: ${REQUIRE_DPOP:-false}
+      REQUIRE_SIGNED_SET: ${REQUIRE_SIGNED_SET:-false}
       MAX_STALENESS_MS: ${MAX_STALENESS_MS:-5000}
       SSE_HEARTBEAT_SEC: ${SSE_HEARTBEAT_SEC:-2}
       INTROSPECT_CACHE_TTL_MS: ${INTROSPECT_CACHE_TTL_MS:-0}
@@ -239,6 +244,7 @@ services:
       GATEWAY_URL: http://mcp-gateway:8002
       BROKER_URL: http://revocation-broker:8001
       BROKER_ADMIN_KEY: ${BROKER_ADMIN_KEY:-arch03_dev_broker_admin_key}
+      BROKER_SUBSCRIBER_KEY: ${BROKER_SUBSCRIBER_KEY:-arch03_dev_broker_subscriber_key}
       MOCK_RESOURCE_URL: http://mock-mcp-server:8003
       MOCK_AUDIT_ADMIN_KEY: ${MOCK_AUDIT_ADMIN_KEY:-arch03_dev_mock_audit_admin_key}
       EXPERIMENT_RESULTS_DIR: /results

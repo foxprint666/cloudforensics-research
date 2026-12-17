@@ -1,0 +1,580 @@
+{
+  "experiment": "B3_load_balanced_multi_gateway_distributed_dpop",
+  "timestamp_utc": "2026-12-16T17:31:52Z",
+  "topology": {
+    "lb_url": "http://127.0.0.1:8088",
+    "replicas": [
+      "http://127.0.0.1:8002",
+      "http://127.0.0.1:8004"
+    ],
+    "broker_url": "http://127.0.0.1:8001",
+    "redis": "arch03-redis:6379",
+    "require_dpop": true,
+    "require_signed_set": true
+  },
+  "scenarios": {
+    "1_lb_dpop_distribution": {
+      "total": 20,
+      "ok_200": 20,
+      "upstream_counts": {
+        "172.19.0.3:8002": 10,
+        "172.19.0.2:8004": 10
+      },
+      "results": [
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.3:8002",
+          "latency_ms": 23.847,
+          "ts_ns": 1797442312848211200
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.2:8004",
+          "latency_ms": 25.318,
+          "ts_ns": 1797442312874328600
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.3:8002",
+          "latency_ms": 13.208,
+          "ts_ns": 1797442312888127000
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.2:8004",
+          "latency_ms": 12.058,
+          "ts_ns": 1797442312900519800
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.3:8002",
+          "latency_ms": 14.104,
+          "ts_ns": 1797442312914958600
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.2:8004",
+          "latency_ms": 9.279,
+          "ts_ns": 1797442312924700300
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.3:8002",
+          "latency_ms": 10.287,
+          "ts_ns": 1797442312935462700
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.2:8004",
+          "latency_ms": 11.117,
+          "ts_ns": 1797442312946935600
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.3:8002",
+          "latency_ms": 10.08,
+          "ts_ns": 1797442312957209200
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.2:8004",
+          "latency_ms": 13.646,
+          "ts_ns": 1797442312971196500
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.3:8002",
+          "latency_ms": 13.135,
+          "ts_ns": 1797442312984608800
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.2:8004",
+          "latency_ms": 10.3,
+          "ts_ns": 1797442312995398000
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.3:8002",
+          "latency_ms": 9.415,
+          "ts_ns": 1797442313005205600
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.2:8004",
+          "latency_ms": 9.258,
+          "ts_ns": 1797442313014849100
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.3:8002",
+          "latency_ms": 11.164,
+          "ts_ns": 1797442313026352200
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.2:8004",
+          "latency_ms": 12.45,
+          "ts_ns": 1797442313038982400
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.3:8002",
+          "latency_ms": 9.573,
+          "ts_ns": 1797442313048437400
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.2:8004",
+          "latency_ms": 9.272,
+          "ts_ns": 1797442313058432900
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.3:8002",
+          "latency_ms": 8.723,
+          "ts_ns": 1797442313067719700
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.2:8004",
+          "latency_ms": 8.902,
+          "ts_ns": 1797442313076468900
+        }
+      ]
+    },
+    "2_cross_replica_dpop_replay": {
+      "gw1_initial": {
+        "http_status": 200,
+        "decision": "ALLOW",
+        "error": null,
+        "upstream_addr": null,
+        "latency_ms": 8.651,
+        "ts_ns": 1797442313094454600
+      },
+      "gw2_replay": {
+        "http_status": 401,
+        "decision": "DENY_DPOP",
+        "error": "dpop_proof_replay",
+        "upstream_addr": null,
+        "latency_ms": 6.03,
+        "ts_ns": 1797442313100508100
+      },
+      "lb_replay": {
+        "http_status": 401,
+        "decision": "DENY_DPOP",
+        "error": "dpop_proof_replay",
+        "upstream_addr": "172.19.0.3:8002",
+        "latency_ms": 5.962,
+        "ts_ns": 1797442313107050000
+      },
+      "mock_resource_audit_delta": 1
+    },
+    "3_duplicate_and_ooo_set": {
+      "first_revoke_seq": 21108,
+      "duplicate_revoke_seq": 21108,
+      "gw1_head_seq": 21108,
+      "gw2_head_seq": 21108,
+      "agent_c_status": 401,
+      "agent_d_status": 200,
+      "sse_last_event_id_replayed_frames": 2
+    },
+    "4_gateway_replica_restart_under_traffic": {
+      "restart_and_ready_ms": 2737.36,
+      "total_requests": 44,
+      "ok_200": 44,
+      "non_200": 0,
+      "upstream_counts": {
+        "172.19.0.2:8004": 5,
+        "172.19.0.3:8002": 37,
+        "172.19.0.2:8004, 172.19.0.3:8002": 2
+      }
+    },
+    "5_broker_restart_staleness_and_recovery": {
+      "stale_calls": [
+        {
+          "http_status": 503,
+          "decision": "FAIL_CLOSED_503",
+          "error": "GATEWAY_STATE_STALE",
+          "upstream_addr": "172.19.0.2:8004",
+          "latency_ms": 6.196,
+          "ts_ns": 1797442330644303900
+        },
+        {
+          "http_status": 503,
+          "decision": "FAIL_CLOSED_503",
+          "error": "GATEWAY_STATE_STALE",
+          "upstream_addr": "172.19.0.3:8002",
+          "latency_ms": 3.747,
+          "ts_ns": 1797442330648724300
+        },
+        {
+          "http_status": 503,
+          "decision": "FAIL_CLOSED_503",
+          "error": "GATEWAY_STATE_STALE",
+          "upstream_addr": "172.19.0.2:8004",
+          "latency_ms": 3.666,
+          "ts_ns": 1797442330652384100
+        },
+        {
+          "http_status": 503,
+          "decision": "FAIL_CLOSED_503",
+          "error": "GATEWAY_STATE_STALE",
+          "upstream_addr": "172.19.0.3:8002",
+          "latency_ms": 3.537,
+          "ts_ns": 1797442330656237200
+        }
+      ],
+      "stale_503_count": 4,
+      "stale_audit_delta": 0,
+      "gw1_ready_during_outage": 503,
+      "gw2_ready_during_outage": 503,
+      "broker_and_gateways_recover_ms": 5475.73,
+      "recovered_200_count": 4,
+      "recovered_calls": [
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.2:8004",
+          "latency_ms": 14.66,
+          "ts_ns": 1797442336160242000
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.3:8002",
+          "latency_ms": 11.986,
+          "ts_ns": 1797442336172149600
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.2:8004",
+          "latency_ms": 6.726,
+          "ts_ns": 1797442336179309500
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": "172.19.0.3:8002",
+          "latency_ms": 7.387,
+          "ts_ns": 1797442336187133800
+        }
+      ]
+    },
+    "6_redis_outage_fail_closed": {
+      "outage_503_count": 10,
+      "outage_errors": [
+        "DPOP_REPLAY_STORE_UNAVAILABLE"
+      ],
+      "mock_resource_audit_delta": 0,
+      "gw1_ready_during_outage": 503,
+      "gw2_ready_during_outage": 503,
+      "recovered_200_count": 4,
+      "outage_calls": [
+        {
+          "http_status": 503,
+          "decision": "FAIL_CLOSED_503",
+          "error": "DPOP_REPLAY_STORE_UNAVAILABLE",
+          "upstream_addr": "172.19.0.2:8004",
+          "latency_ms": 1006.007,
+          "ts_ns": 1797442337572237600
+        },
+        {
+          "http_status": 503,
+          "decision": "FAIL_CLOSED_503",
+          "error": "DPOP_REPLAY_STORE_UNAVAILABLE",
+          "upstream_addr": "172.19.0.3:8002",
+          "latency_ms": 1007.145,
+          "ts_ns": 1797442338580117300
+        },
+        {
+          "http_status": 503,
+          "decision": "FAIL_CLOSED_503",
+          "error": "DPOP_REPLAY_STORE_UNAVAILABLE",
+          "upstream_addr": "172.19.0.2:8004",
+          "latency_ms": 1007.056,
+          "ts_ns": 1797442339586431500
+        },
+        {
+          "http_status": 503,
+          "decision": "FAIL_CLOSED_503",
+          "error": "DPOP_REPLAY_STORE_UNAVAILABLE",
+          "upstream_addr": "172.19.0.3:8002",
+          "latency_ms": 1006.423,
+          "ts_ns": 1797442340593725200
+        },
+        {
+          "http_status": 503,
+          "decision": "FAIL_CLOSED_503",
+          "error": "DPOP_REPLAY_STORE_UNAVAILABLE",
+          "upstream_addr": "172.19.0.2:8004",
+          "latency_ms": 1007.645,
+          "ts_ns": 1797442341601911000
+        },
+        {
+          "http_status": 503,
+          "decision": "FAIL_CLOSED_503",
+          "error": "DPOP_REPLAY_STORE_UNAVAILABLE",
+          "upstream_addr": "172.19.0.2:8004",
+          "latency_ms": 1006.477,
+          "ts_ns": 1797442342608478100
+        },
+        {
+          "http_status": 503,
+          "decision": "FAIL_CLOSED_503",
+          "error": "DPOP_REPLAY_STORE_UNAVAILABLE",
+          "upstream_addr": "172.19.0.3:8002",
+          "latency_ms": 1006.547,
+          "ts_ns": 1797442343615373100
+        },
+        {
+          "http_status": 503,
+          "decision": "FAIL_CLOSED_503",
+          "error": "DPOP_REPLAY_STORE_UNAVAILABLE",
+          "upstream_addr": "172.19.0.2:8004",
+          "latency_ms": 1006.598,
+          "ts_ns": 1797442344622070900
+        },
+        {
+          "http_status": 503,
+          "decision": "FAIL_CLOSED_503",
+          "error": "DPOP_REPLAY_STORE_UNAVAILABLE",
+          "upstream_addr": "172.19.0.3:8002",
+          "latency_ms": 1007.62,
+          "ts_ns": 1797442345630097300
+        },
+        {
+          "http_status": 503,
+          "decision": "FAIL_CLOSED_503",
+          "error": "DPOP_REPLAY_STORE_UNAVAILABLE",
+          "upstream_addr": "172.19.0.2:8004",
+          "latency_ms": 1007.885,
+          "ts_ns": 1797442346637894700
+        }
+      ]
+    },
+    "7_network_partition_gw2": {
+      "gw2_partitioned_503_count": 5,
+      "gw1_healthy_200_count": 5,
+      "mock_resource_audit_delta_gw2_partitioned": 0,
+      "gw2_healed_200_count": 4,
+      "gw2_partitioned_calls": [
+        {
+          "http_status": 503,
+          "decision": "FAIL_CLOSED_503",
+          "error": "GATEWAY_STATE_STALE",
+          "upstream_addr": null,
+          "latency_ms": 13.995,
+          "ts_ns": 1797442354457221300
+        },
+        {
+          "http_status": 503,
+          "decision": "FAIL_CLOSED_503",
+          "error": "GATEWAY_STATE_STALE",
+          "upstream_addr": null,
+          "latency_ms": 6.651,
+          "ts_ns": 1797442354464155000
+        },
+        {
+          "http_status": 503,
+          "decision": "FAIL_CLOSED_503",
+          "error": "GATEWAY_STATE_STALE",
+          "upstream_addr": null,
+          "latency_ms": 4.525,
+          "ts_ns": 1797442354469034300
+        },
+        {
+          "http_status": 503,
+          "decision": "FAIL_CLOSED_503",
+          "error": "GATEWAY_STATE_STALE",
+          "upstream_addr": null,
+          "latency_ms": 4.609,
+          "ts_ns": 1797442354473875300
+        },
+        {
+          "http_status": 503,
+          "decision": "FAIL_CLOSED_503",
+          "error": "GATEWAY_STATE_STALE",
+          "upstream_addr": null,
+          "latency_ms": 5.506,
+          "ts_ns": 1797442354479653400
+        }
+      ],
+      "gw1_healthy_calls": [
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": null,
+          "latency_ms": 13.289,
+          "ts_ns": 1797442354499389900
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": null,
+          "latency_ms": 8.063,
+          "ts_ns": 1797442354508700100
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": null,
+          "latency_ms": 7.922,
+          "ts_ns": 1797442354516745300
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": null,
+          "latency_ms": 8.813,
+          "ts_ns": 1797442354526278000
+        },
+        {
+          "http_status": 200,
+          "decision": "ALLOW",
+          "error": null,
+          "upstream_addr": null,
+          "latency_ms": 8.669,
+          "ts_ns": 1797442354534891600
+        }
+      ]
+    },
+    "8_revocation_under_continuous_traffic": {
+      "trials": [
+        {
+          "trial": 0,
+          "rev_seq": 21109,
+          "cross_gateway_skew_ms": 0.0,
+          "convergence_window_ms": 20.913,
+          "post_convergence_unauthorized_accepts": 0,
+          "sibling_disruptions": 0,
+          "agent_c_total": 32,
+          "agent_c_401": 30,
+          "agent_d_total": 29,
+          "agent_d_200": 29,
+          "upstream_counts": {
+            "172.19.0.2:8004": 31,
+            "172.19.0.3:8002": 30
+          }
+        },
+        {
+          "trial": 1,
+          "rev_seq": 21110,
+          "cross_gateway_skew_ms": 0.0,
+          "convergence_window_ms": 18.88,
+          "post_convergence_unauthorized_accepts": 0,
+          "sibling_disruptions": 0,
+          "agent_c_total": 29,
+          "agent_c_401": 27,
+          "agent_d_total": 29,
+          "agent_d_200": 29,
+          "upstream_counts": {
+            "172.19.0.3:8002": 29,
+            "172.19.0.2:8004": 29
+          }
+        },
+        {
+          "trial": 2,
+          "rev_seq": 21111,
+          "cross_gateway_skew_ms": 0.0,
+          "convergence_window_ms": 18.552,
+          "post_convergence_unauthorized_accepts": 0,
+          "sibling_disruptions": 0,
+          "agent_c_total": 31,
+          "agent_c_401": 29,
+          "agent_d_total": 29,
+          "agent_d_200": 29,
+          "upstream_counts": {
+            "172.19.0.2:8004": 30,
+            "172.19.0.3:8002": 30
+          }
+        },
+        {
+          "trial": 3,
+          "rev_seq": 21112,
+          "cross_gateway_skew_ms": 0.0,
+          "convergence_window_ms": 16.716,
+          "post_convergence_unauthorized_accepts": 0,
+          "sibling_disruptions": 0,
+          "agent_c_total": 31,
+          "agent_c_401": 29,
+          "agent_d_total": 30,
+          "agent_d_200": 30,
+          "upstream_counts": {
+            "172.19.0.3:8002": 31,
+            "172.19.0.2:8004": 30
+          }
+        },
+        {
+          "trial": 4,
+          "rev_seq": 21113,
+          "cross_gateway_skew_ms": 0.0,
+          "convergence_window_ms": 18.674,
+          "post_convergence_unauthorized_accepts": 0,
+          "sibling_disruptions": 0,
+          "agent_c_total": 31,
+          "agent_c_401": 29,
+          "agent_d_total": 30,
+          "agent_d_200": 30,
+          "upstream_counts": {
+            "172.19.0.2:8004": 31,
+            "172.19.0.3:8002": 30
+          }
+        }
+      ],
+      "max_skew_ms": 0.0,
+      "median_convergence_ms": 18.674,
+      "total_post_convergence_unauthorized_accepts": 0,
+      "total_sibling_disruptions": 0
+    }
+  }
+}

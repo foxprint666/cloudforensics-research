@@ -3,10 +3,11 @@
 ## 1. Git Lineage & Branch State
 - **Stage 9 Working Branch:** `stage-9-targeted-validation`
 - **Base Commit (`HEAD` at Stage 9 start):** `a0dc1f29bd134051074b8ec2e5586c2fafcb510f` (`Stage 8: Complete research validation, independent reviews, and tracking updates`)
-- **Ancestor Milestones:**
+- **Ancestor & Stage 9 Milestones:**
   - `ca84363` — `Stage 7: Complete Architecture 03 PoC, live benchmarks, and research deliverables`
   - `e7814ef` — `Stage 7.1: Security hardening, experimental revalidation, and reviews`
   - `a0dc1f2` — `Stage 8: Complete research validation, independent reviews, and tracking updates`
+  - `97a40ef` — `Stage 9: Targeted experimental validation (E1-E4), figures, and reviews`
 
 ---
 
@@ -26,7 +27,7 @@
 
 ## 3. Raw Experimental Artifacts & SHA-256 Checksums
 
-Manifest file: [`SHA256SUMS.txt`](file:///c:/Users/ASHLEY%20ALLEN/Downloads/cloud%20forensics/research-project/09_targeted_experimental_validation/09_raw_results/SHA256SUMS.txt)
+Manifest file: [`SHA256SUMS.txt`](file:///c:/Users/ASHLEY%20ALLEN/Downloads/cloud%20forensics/research-project/09_targeted_experimental_validation/09_raw_results/SHA256SUMS.txt) (UTF-8 without BOM, 11 entries, `1,025 B`; normalized in Stage 10.1 A5)
 
 | File | Size (B) | SHA-256 |
 | :--- | :---: | :--- |

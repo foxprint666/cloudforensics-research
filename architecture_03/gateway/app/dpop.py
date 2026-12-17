@@ -9,6 +9,7 @@ import base64
 import hashlib
 import hmac
 import json
+import math
 import time
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
@@ -25,6 +26,14 @@ class DPoPValidationError(Exception):
     """Raised when RFC 9449 DPoP proof or binding validation fails."""
 
     def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+class DPoPReplayStoreUnavailableError(Exception):
+    """Raised when the distributed DPoP replay store (Redis) is unreachable or errors."""
+
+    def __init__(self, reason: str = "DPOP_REPLAY_STORE_UNAVAILABLE") -> None:
         super().__init__(reason)
         self.reason = reason
 
@@ -113,23 +122,80 @@ class DPoPReplayCache:
         return len(self._seen)
 
 
-def verify_dpop_proof(
+class RedisDPoPReplayCache:
+    """Distributed Redis-backed DPoP proof `(jti, jkt)` replay cache (fail-closed)."""
+
+    def __init__(
+        self,
+        redis_url: str,
+        *,
+        client: Any | None = None,
+        socket_timeout_sec: float = 1.0,
+        key_prefix: str = "dpop:jti:",
+    ) -> None:
+        self._redis_url = redis_url
+        self._key_prefix = key_prefix
+        self._owns_client = client is None
+        if client is not None:
+            self._client = client
+        else:
+            import redis.asyncio as aioredis
+
+            self._client = aioredis.from_url(
+                redis_url,
+                socket_connect_timeout=socket_timeout_sec,
+                socket_timeout=socket_timeout_sec,
+                decode_responses=True,
+            )
+
+    async def check_and_record(
+        self,
+        *,
+        jti: str,
+        jkt: str,
+        expires_at: float,
+        now: float | None = None,
+    ) -> bool:
+        """
+        Atomically record `(jti, jkt)` via `SET key 1 EX ttl NX`.
+        Returns True if fresh and recorded; False if replayed.
+        Raises `DPoPReplayStoreUnavailableError` if Redis is unreachable or errors.
+        """
+        current = now if now is not None else time.time()
+        ttl_sec = max(1, math.ceil(expires_at - current))
+        digest = hashlib.sha256(f"{jti}:{jkt}".encode("utf-8")).hexdigest()
+        redis_key = f"{self._key_prefix}{digest}"
+        try:
+            acquired = await self._client.set(redis_key, "1", ex=ttl_sec, nx=True)
+        except Exception as exc:
+            raise DPoPReplayStoreUnavailableError("DPOP_REPLAY_STORE_UNAVAILABLE") from exc
+        return bool(acquired)
+
+    async def ping(self) -> None:
+        """Verify Redis connectivity; raise `DPoPReplayStoreUnavailableError` on failure."""
+        try:
+            await self._client.ping()
+        except Exception as exc:
+            raise DPoPReplayStoreUnavailableError("DPOP_REPLAY_STORE_UNAVAILABLE") from exc
+
+    async def aclose(self) -> None:
+        """Close the owned Redis client if applicable."""
+        if self._owns_client and hasattr(self._client, "aclose"):
+            await self._client.aclose()
+
+
+def _validate_dpop_proof_claims(
     proof_jwt: str,
     *,
     access_token: str,
     expected_jkt: str,
     expected_htm: str,
     expected_htu: str,
-    replay_cache: DPoPReplayCache,
     max_age_sec: int = 60,
     clock_skew_sec: int = 10,
     now_epoch: float | None = None,
-) -> str:
-    """
-    Validate an RFC 9449 DPoP proof JWT and return the verified `jkt` thumbprint.
-
-    Raises `DPoPValidationError` on any violation.
-    """
+) -> tuple[str, str, float, float]:
+    """Validate DPoP JWT header/signature/claims and return `(jti, jkt, expires_at, now)`."""
     if not proof_jwt or not proof_jwt.strip():
         raise DPoPValidationError("missing_dpop_proof")
 
@@ -189,12 +255,89 @@ def verify_dpop_proof(
     if not isinstance(ath, str) or not hmac.compare_digest(ath, expected_ath):
         raise DPoPValidationError("dpop_ath_mismatch")
 
+    expires_at = float(iat) + max_age_sec + clock_skew_sec
+    return jti, computed_jkt, expires_at, now
+
+
+def verify_dpop_proof(
+    proof_jwt: str,
+    *,
+    access_token: str,
+    expected_jkt: str,
+    expected_htm: str,
+    expected_htu: str,
+    replay_cache: DPoPReplayCache,
+    max_age_sec: int = 60,
+    clock_skew_sec: int = 10,
+    now_epoch: float | None = None,
+) -> str:
+    """
+    Validate an RFC 9449 DPoP proof JWT (in-memory replay cache) and return `jkt`.
+
+    Raises `DPoPValidationError` on any violation.
+    """
+    jti, computed_jkt, expires_at, now = _validate_dpop_proof_claims(
+        proof_jwt,
+        access_token=access_token,
+        expected_jkt=expected_jkt,
+        expected_htm=expected_htm,
+        expected_htu=expected_htu,
+        max_age_sec=max_age_sec,
+        clock_skew_sec=clock_skew_sec,
+        now_epoch=now_epoch,
+    )
     if not replay_cache.check_and_record(
         jti=jti,
         jkt=computed_jkt,
-        expires_at=float(iat) + max_age_sec + clock_skew_sec,
+        expires_at=expires_at,
         now=now,
     ):
         raise DPoPValidationError("dpop_proof_replay")
+    return computed_jkt
 
+
+async def verify_dpop_proof_async(
+    proof_jwt: str,
+    *,
+    access_token: str,
+    expected_jkt: str,
+    expected_htm: str,
+    expected_htu: str,
+    replay_cache: DPoPReplayCache | RedisDPoPReplayCache,
+    max_age_sec: int = 60,
+    clock_skew_sec: int = 10,
+    now_epoch: float | None = None,
+) -> str:
+    """
+    Validate an RFC 9449 DPoP proof JWT using either in-memory or Redis replay cache.
+
+    Raises `DPoPValidationError` on proof/replay failure and
+    `DPoPReplayStoreUnavailableError` if Redis fails.
+    """
+    jti, computed_jkt, expires_at, now = _validate_dpop_proof_claims(
+        proof_jwt,
+        access_token=access_token,
+        expected_jkt=expected_jkt,
+        expected_htm=expected_htm,
+        expected_htu=expected_htu,
+        max_age_sec=max_age_sec,
+        clock_skew_sec=clock_skew_sec,
+        now_epoch=now_epoch,
+    )
+    if isinstance(replay_cache, RedisDPoPReplayCache):
+        fresh = await replay_cache.check_and_record(
+            jti=jti,
+            jkt=computed_jkt,
+            expires_at=expires_at,
+            now=now,
+        )
+    else:
+        fresh = replay_cache.check_and_record(
+            jti=jti,
+            jkt=computed_jkt,
+            expires_at=expires_at,
+            now=now,
+        )
+    if not fresh:
+        raise DPoPValidationError("dpop_proof_replay")
     return computed_jkt
