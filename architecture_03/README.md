@@ -13,7 +13,7 @@
 | [`shared/contracts/ports_and_urls.md`](file:///c:/Users/ASHLEY%20ALLEN/Downloads/cloud%20forensics/architecture_03/shared/contracts/ports_and_urls.md) | Canonical hostnames, ports, health endpoints, and environment variables |
 | [`shared/models/events.py`](file:///c:/Users/ASHLEY%20ALLEN/Downloads/cloud%20forensics/architecture_03/shared/models/events.py) | Pydantic v2 models (`DelegationCreateRequest`, `DelegationRecord`, `RevokeBranchRequest`, `RevokeBranchResponse`, `CAEPStreamEvent`, `GatewayDeltaSync`, `IntrospectRequest`, `IntrospectResponse`, `ToolCallRequest`, `ToolCallResponse`, `ResourceAccessLogEntry`) |
 | [`shared/schemas/`](file:///c:/Users/ASHLEY%20ALLEN/Downloads/cloud%20forensics/architecture_03/shared/schemas/__init__.py) | JSON Schema export helpers (`get_all_json_schemas()`) |
-| `identity-provider/` | Keycloak 26.2+ realm configuration & Event Listener SPI |
+| `identity-provider/` | Keycloak 26.8.3 realm configuration & Event Listener SPI |
 | `revocation-broker/` | FastAPI Lineage DAG store, BFS subtree pruner, SSE delta stream, and CAEP/SSF transmitter (`:8001`) |
 | `gateway/` | Inline MCP / API Gateway supporting `broker_sse`, `rfc7662_introspect`, and `none` modes (`:8002`) |
 | `mock-resource/` | Network-isolated Mock MCP Tool Server (`:8003`, internal-only) + independent `resource_access_log` |

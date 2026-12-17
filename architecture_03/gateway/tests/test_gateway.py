@@ -901,7 +901,7 @@ def test_gateway_settings_requires_gateway_secret(monkeypatch: pytest.MonkeyPatc
         GatewaySettings.from_env()
 
 
-def test_revocation_cache_prunes_expired_and_caps_entries() -> None:
+def test_revocation_cache_prunes_expired_and_fails_closed_at_capacity() -> None:
     cache = RevocationFilterCache(max_entries=3)
     now_s = int(time.time())
     del_expired = str(uuid4())
@@ -929,7 +929,8 @@ def test_revocation_cache_prunes_expired_and_caps_entries() -> None:
     assert cache.is_revoked(jti="jti-expired-1", delegation_id=del_expired) is False
     assert cache.is_revoked(jti="jti-active-1", delegation_id=del_active) is True
 
-    # Verify max_entries cap
+    # Capacity overflow must invalidate the incomplete index, not evict
+    # selected revocations and continue accepting requests.
     delta = GatewayDeltaSync.model_validate(
         {
             "seq": 2,
@@ -945,8 +946,24 @@ def test_revocation_cache_prunes_expired_and_caps_entries() -> None:
             ],
         }
     )
-    cache.apply_delta(delta)
-    assert cache.revoked_count <= 3
+    snapshot_required = cache.apply_delta(delta)
+    assert cache.revoked_count == 0
+    assert cache.saturated is True
+    assert cache.is_stale(5000) is True
+    assert snapshot_required is True
+
+    # Only a complete bounded snapshot can restore service.
+    recovered = GatewayDeltaSync.model_validate(
+        {
+            "seq": 3,
+            "frame_type": "SNAPSHOT",
+            "published_at_ns": time.time_ns(),
+            "entries": [],
+        }
+    )
+    cache.apply_snapshot(recovered)
+    assert cache.saturated is False
+    assert cache.is_stale(5000) is False
 
 
 @pytest.mark.asyncio
