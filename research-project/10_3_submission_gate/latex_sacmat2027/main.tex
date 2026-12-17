@@ -1,0 +1,520 @@
+\documentclass[sigconf,anonymous,review]{acmart}
+
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{microtype}
+
+\setcopyright{none}
+\acmConference[SACMAT '27]{Proceedings of the 32nd ACM Symposium on Access Control Models and Technologies}{June 2027}{[Anonymized for Double-Blind Review]}
+\acmYear{2027}
+\acmDOI{}
+\acmISBN{}
+
+\hypersetup{
+  pdfauthor={[Anonymized for Double-Blind Review]},
+  pdfcreator={[Anonymized for Double-Blind Review]},
+  pdftitle={Lineage-Indexed Subtree Revocation for Delegated AI Agents: Eliminating the Introspection-TTL-vs-Staleness Coupling at Mediated MCP Gateways}
+}
+
+\begin{document}
+
+\title[Lineage-Indexed Subtree Revocation for Delegated AI Agents]{Lineage-Indexed Subtree Revocation for Delegated AI Agents: Eliminating the Introspection-TTL-vs-Staleness Coupling at Mediated MCP Gateways}
+
+\author{[Anonymized for Double-Blind Review]}
+\affiliation{%
+  \institution{[Anonymized for Double-Blind Review]}
+  \country{}
+}
+\renewcommand{\shortauthors}{Anonymous Author(s)}
+
+\begin{abstract}
+Autonomous AI agents invoke external tools via the Model Context Protocol (MCP) using multi-hop OAuth 2.0 token exchanges (\texttt{RFC 8693}), forming delegation trees. Standard revocation (\texttt{RFC 7009}) leaves stateless JWTs valid until expiration (\texttt{exp}), while per-request introspection (\texttt{RFC 7662}) adds a network round-trip per call, and TTL caching couples hit efficiency to revocation freshness. We present \textbf{Architecture 03}, a mediated MCP gateway and PostgreSQL-backed lineage-indexed revocation broker that serializes concurrent delegation minting against subtree revocation (\texttt{SELECT ... FOR UPDATE}), pushes ES256-signed \texttt{RFC 8417} Security Event Tokens over authenticated SSE, enforces \texttt{RFC 9449} DPoP via shared Redis replay protection, and fails closed (\texttt{HTTP 503}) if staleness exceeds \texttt{5000 ms} or Redis is unreachable. In our multi-token evaluation (\textbf{E4}, $N=18,000$, $K \in \{1, 50, 500\}$), \texttt{rfc7662\_cached\_1000ms} throughput drops $48.3\%$ ($197.59$ to $102.08\text{ RPS}$) as hit ratios collapse from $97.00\%$ to $3.33\%$, while a $5000\text{ ms}$ TTL yields $547$ cumulative stale accepts across $9$ trials ($57.67\text{--}62.67$ mean/trial; $4.8\text{ s}$ visibility delay). Conversely, \texttt{sse\_local} sustains $191.01\text{ RPS}$ at $K=500$ ($16.54\text{--}37.95\text{ ms}$ visibility delay) with zero post-convergence stale accepts in the tested SSE workloads ($0/9$ in E4; $0/800$ \texttt{tc netem} in B2; $0/6,400$ post-sync in Exp A, alongside $7,703/8,212$ pre-convergence accepts and a $5000\text{ ms}$ partition grace window) for $\sim 13\text{--}14\text{ MiB}$ extra gateway RAM. Key boundaries apply: B1/B3 DPoP used synthetic JWKS \texttt{cnf.jkt} tokens (real Keycloak 26.2 DPoP issuance is not demonstrated); B3 used a single-host Docker deployment; and revocation is admission-time only without cancelling in-flight calls or protecting unmediated servers.
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+ <concept>
+  <concept_id>10002978.10002991.10002993</concept_id>
+  <concept_desc>Security and privacy~Access control</concept_desc>
+  <concept_significance>500</concept_significance>
+ </concept>
+ <concept>
+  <concept_id>10002978.10003006.10003013</concept_id>
+  <concept_desc>Security and privacy~Distributed systems security</concept_desc>
+  <concept_significance>300</concept_significance>
+ </concept>
+</ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{Security and privacy~Access control}
+\ccsdesc[300]{Security and privacy~Distributed systems security}
+
+\keywords{OAuth 2.0, delegation revocation, Model Context Protocol, DPoP, Security Event Tokens, AI agents}
+
+\maketitle
+
+\section{Introduction}
+Autonomous AI agents increasingly orchestrate multi-step workflows by invoking external tools, APIs, and data sources through the Model Context Protocol (MCP)~\cite{mcp_auth}. In multi-agent pipelines, a human principal delegates authority to an orchestrator agent (\texttt{Agent A}), which exchanges its OAuth 2.0 credential via \texttt{RFC 8693}~\cite{rfc8693} to spawn specialized sub-agents (\texttt{Agent B}, \texttt{Agent C}) and parallel sibling workers (\texttt{Agent D}). When a downstream agent is compromised, exhibits prompt-injection drift, or exceeds its operational scope, administrators or parent agents must revoke the compromised sub-branch ($\{\texttt{Agent B}, \texttt{Agent C}\}$) without disrupting healthy siblings (\texttt{Agent D}) or the root principal.
+
+Standard OAuth 2.0 deployments face a structural gap when enforcing selective subtree revocation at low latency. \texttt{RFC 7009}~\cite{rfc7009} revokes refresh tokens at the Authorization Server (AS), but already-minted stateless JSON Web Tokens (JWTs)~\cite{rfc7519} remain valid at downstream resource servers until expiration (\texttt{exp}). Conversely, synchronous per-request introspection (\texttt{RFC 7662}~\cite{rfc7662}) forces a network round-trip to the AS on every tool call. To recover throughput, gateways cache \texttt{RFC 7662} responses for a configured time-to-live (\texttt{TTL}). However, as we demonstrate in our centerpiece multi-token evaluation (\textbf{E4}, $K \in \{1, 50, 500\}$ active tokens), TTL-based introspection caching couples \textbf{cache efficiency} to \textbf{revocation freshness}: under uniform multi-token churn, cache hit ratios collapse when the per-token revisit interval $\tau = K / \text{RPS}$ exceeds the cache $\text{TTL}$, while lengthening the $\text{TTL}$ to preserve hit ratios linearly widens the stale-acceptance window after revocation.
+
+To eliminate this introspection-TTL-vs-staleness coupling for mediated MCP tool traffic, we design, implement, and empirically evaluate \textbf{Architecture 03}, a lineage-indexed revocation broker and fail-closed MCP gateway:
+\begin{enumerate}
+  \item \textbf{Transactional Subtree Revocation:} A PostgreSQL-backed \texttt{revocation-broker} indexes delegation trees and serializes concurrent child minting against branch revocation via canonical root-row and parent-row \texttt{SELECT ... FOR UPDATE} locks, rejecting child delegations from revoked or expired parents (\texttt{409 Conflict}).
+  \item \textbf{Event-Driven Gateway Enforcement:} The broker emits ES256 JWS-signed Security Event Tokens (\texttt{application/secevent+jwt}, \texttt{RFC 8417}~\cite{rfc8417} with CAEP-inspired semantics~\cite{caep10}) over an authenticated Server-Sent Events (SSE) stream~\cite{whatwg_sse} with monotonic \texttt{Last-Event-ID} anti-rollback, allowing \texttt{mcp-gateway} replicas to evaluate revocations locally in sub-millisecond time while failing closed (\texttt{HTTP 503}) via time-bounded leases~\cite{gray89} if state staleness exceeds \texttt{5000 ms} or shared Redis DPoP replay storage becomes unreachable.
+  \item \textbf{Rigorous Empirical \& Statistical Evaluation:} Evaluated at prototype snapshot \texttt{[Anonymized for Double-Blind Review]} across E4 ($18,000$ requests, $36$ revocation trials), B1 ($4,000$ live crypto requests), B2 ($810$ kernel \texttt{tc netem} and recovery trials), B3 ($8$ live multi-gateway Docker scenarios), and Exp A/C ($6,400$ post-sync race trials and $64,000$ rebenchmark requests), with independent raw-JSON recalculation, Student-$t$ confidence intervals, and Clopper-Pearson upper bounds~\cite{clopper34}.
+\end{enumerate}
+
+\section{Background \& Problem Motivation}
+
+\subsection{Multi-Hop Agent Delegation and the Stateless JWT Dilemma}
+Under \texttt{RFC 6749}~\cite{rfc6749} and \texttt{RFC 8693}~\cite{rfc8693}, multi-hop agent workflows represent delegation chains using nested \texttt{act} (actor) claims inside JWTs~\cite{rfc7519}. Because MCP servers act as OAuth 2.1 Resource Servers~\cite{mcp_auth}, stateless JWT validation verifies only the AS signature, audience, and \texttt{exp} timestamp. Consequently, revoking \texttt{Agent B} at the AS via \texttt{RFC 7009}~\cite{rfc7009} does not invalidate active JWTs held by \texttt{Agent B} or its descendant \texttt{Agent C}, nor does \texttt{RFC 8693} provide a mechanism to index parent-child lineages or serialize concurrent token exchange against revocation.
+
+\subsection{Why RFC 7662 Introspection Caching Fails Under Token Churn}
+\texttt{RFC 7662}~\cite{rfc7662} enables resource servers to query the AS for token \texttt{active} status, but incurs an AS round-trip on every request ($72.85\text{--}74.54\text{ ms}$ median gateway overhead in our testbed). Caching introspection results for a $\text{TTL}$ improves throughput for single-token benchmarks ($K=1$), yet real agent deployments multiplex dozens or hundreds of concurrent delegated tokens ($K \ge 50$). Under uniform round-robin access across $K$ active tokens at aggregate rate $\text{RPS}$, each token's revisit interval is $\tau = K / \text{RPS}$. A cache hit occurs only when $\tau < \text{TTL}$ (equivalently $K < \text{RPS} \times \text{TTL}$). Thus, short TTLs suffer hit-ratio collapse at moderate $K$, whereas long TTLs accept revoked tokens throughout the $\text{TTL}$ window.
+
+\subsection{Push-Based Security Events and Admission Fencing}
+OpenID Shared Signals Framework (SSF) 1.0~\cite{ssf10} and Continuous Access Evaluation Profile (CAEP) 1.0~\cite{caep10} standardize \texttt{RFC 8417}~\cite{rfc8417} Security Event Tokens (SETs) for asynchronous revocation signaling, while \texttt{RFC 9449}~\cite{rfc9449} (DPoP) binds tokens to client-held keys via \texttt{RFC 7638}~\cite{rfc7638} \texttt{cnf.jkt} thumbprints. Recent IETF drafts---\texttt{draft-nandakumar-oauth-delegation-revocation-01}~\cite{id_nandakumar} and \texttt{draft-watts-oauth-agent-revocation-closure-04}~\cite{id_watts}---highlight that revocation propagation is asynchronous (\textit{revocation request} $\neq$ \textit{revocation closure}) and requires admission fencing at gateways. Architecture 03 adopts the high-level recursive-SET motivation of~\cite{id_nandakumar} and the gateway admission-fencing principle of~\cite{id_watts} using a lightweight \texttt{RFC 8417} SSE adapter, while leaving full \texttt{RFC 8935}/\texttt{8936}~\cite{rfc8935,rfc8936} SSF stream management and end-to-end closure state tracking (\texttt{UNKNOWN}/\texttt{PARTIAL}/\texttt{CLOSED}) to future work.
+
+\section{Related Work}
+Table~\ref{tab:related_work} compares Architecture 03 against published IETF standards, OpenID/MCP specifications, active Internet-Drafts, commercial/open-source systems, and academic literature.
+
+\begin{table*}[t]
+\centering
+\caption{Related-Work Comparison Matrix.}
+\label{tab:related_work}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}l l c c c c c X@{}}
+\toprule
+\textbf{System / Spec / Work} & \textbf{Category} & \textbf{Multi-Hop} & \textbf{Subtree} & \textbf{DPoP} & \textbf{Push \& Conv.} & \textbf{Mint/Rev} & \textbf{Honest Scope / Remaining Gap vs. Arch 03} \\
+\midrule
+OAuth 2.0 + RFC 7009/7662~\cite{rfc6749,rfc7009,rfc7662} & IETF Stds & Partial (\texttt{act}) & No & Opt.~\cite{rfc9449} & No (TTL) & No & Stateless JWTs survive \texttt{RFC 7009}; \texttt{RFC 7662} TTL caches collapse under churn (E4). \\
+OpenID SSF 1.0 / CAEP 1.0~\cite{ssf10,caep10} & OpenID Specs & No & No & Orthog. & Event fmt~\cite{rfc8417} & No & Defines stream/event semantics, not PG lineage indexing or fail-closed \texttt{503} leases. \\
+MCP Authorization Spec~\cite{mcp_auth} & Protocol Spec & No & No & Opt. & No & No & Focuses on discovery, PKCE, audience binding; omits multi-hop revocation. \\
+\texttt{draft-nandakumar-...-01}~\cite{id_nandakumar} & Active I-D & Yes (SETs) & Concept. & Orthog. & Concept. & No & No reference implementation, concurrency control, or empirical evaluation. \\
+\texttt{draft-watts-...-closure-04}~\cite{id_watts} & Active I-D & Yes & Closure & Orthog. & Fencing & No & Formalizes end-to-end closure; Arch 03 enforces gateway admission fencing only. \\
+Keycloak 26.2~\cite{keycloak} & Open-Source IdP & \texttt{RFC 8693} & No & Partial & No & No & \texttt{realm-arch03} returned \texttt{Bearer} without \texttt{cnf.jkt} in B1; JWTs survive until \texttt{exp}. \\
+Entra Workload CAE~\cite{entra_cae} & Commercial IdP & Limited & No & Managed & Push (prop.) & N/A & Excludes unmanaged/third-party MCP servers; single-ecosystem. \\
+AWS IAM/STS \& GCP WIF~\cite{deochake25} & Cloud IAM & \texttt{SourceId}/WIF & No & SigV4/OIDC & No & No & Issued STS tokens cannot be individually pruned per sub-branch prior to \texttt{exp}. \\
+OPA + Envoy \texttt{ext\_authz}~\cite{opa_envoy} & Policy/Proxy & Custom Rego & No & Custom & Polling & No & General L7 policy engine; lacks \texttt{FOR UPDATE} broker, signed SETs, Redis DPoP. \\
+SPIFFE / SPIRE~\cite{spiffe} & Workload ID & Node/pod SVID & No & mTLS SVID & Rotation & No & Establishes workload identity, not human-to-agent OAuth delegation DAG pruning. \\
+Macaroons / Biscuit~\cite{birgisson14,biscuit} & Capability & Caveat chain & Rev. IDs & No & Ext. check & No & Non-OAuth formats; incompatible with standard OAuth 2.1 / MCP / Keycloak stacks. \\
+South et al. / Agentic JWT~\cite{south25,goswami25} & Preprints & Yes & No & \texttt{A-JWT} PoP & No & No & Conceptual delegation or mint-time integrity, not post-mint DAG pruning. \\
+Zhu \& Wang / Liu et al.~\cite{zhu26,liu26} & Agent Rev. & Yes & Quiescence & Orthog. & Formal/GW & No & Async quiescence~\cite{zhu26} and \texttt{C0--C5}~\cite{liu26}; Arch 03 adds \texttt{FOR UPDATE}, Redis DPoP, \texttt{netem}, $K=500$. \\
+\textbf{Architecture 03 (This Work)} & \textbf{GW + Broker} & \textbf{Yes (\texttt{RFC 8693})} & \textbf{Yes (CTE)} & \textbf{Yes (synth.)} & \textbf{Yes (SET/SSE)} & \textbf{Yes} & Mediated MCP gateways on single-host Docker; admission-time only; exp. SSE adapter. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{itemize}
+  \item \textbf{OAuth Standards \& Specifications:} \texttt{RFC 7009}~\cite{rfc7009}, \texttt{RFC 7662}~\cite{rfc7662}, \texttt{RFC 8693}~\cite{rfc8693}, \texttt{RFC 9449}~\cite{rfc9449}, and \texttt{RFC 9700}~\cite{rfc9700} provide foundational token exchange, introspection, and sender-constraining primitives, while SSF 1.0~\cite{ssf10}, CAEP 1.0~\cite{caep10}, and MCP Authorization~\cite{mcp_auth} define event formats and MCP server auth. None specify PostgreSQL \texttt{FOR UPDATE} mint-vs-revoke serialization or gateway fail-closed \texttt{503} leases.
+  \item \textbf{Active IETF Agent Delegation Drafts:} Nandakumar \& Jennings~\cite{id_nandakumar} propose recursive SETs for agent delegations without a reference implementation or empirical benchmarks; Watts~\cite{id_watts} formalizes end-to-end closure states and authority epochs that go beyond Architecture 03's gateway admission fencing; Reece~\cite{id_reece} scopes cross-organizational WIMSE delegation requirements, whereas Architecture 03's single-PostgreSQL \texttt{FOR UPDATE} lock assumes a single-organization/federated-IdP trust domain.\footnote{Historical note: \texttt{draft-liu-oauth-chain-delegation-00} expired on December 8, 2026 and is not cited as an active standard.}
+  \item \textbf{Commercial, Cloud, \& Policy Gateways:} Keycloak 26.2~\cite{keycloak} issues \texttt{RFC 8693} tokens but leaves downstream JWTs valid until \texttt{exp} and omitted \texttt{cnf.jkt} in our \texttt{realm-arch03} DPoP tests. Entra Workload CAE~\cite{entra_cae} is single-ecosystem and excludes unmanaged MCP servers; AWS IAM/STS and GCP Workload Identity Federation~\cite{deochake25} do not support per-sub-branch pruning prior to \texttt{exp}; OPA + Envoy \texttt{ext\_authz}~\cite{opa_envoy} provides general L7 policy evaluation without built-in \texttt{FOR UPDATE} lineage locking, signed SETs, or Redis DPoP replay caching. Capability tokens such as Macaroons~\cite{birgisson14} and Eclipse Biscuit~\cite{biscuit} support caveat attenuation but are incompatible with standard OAuth 2.1/MCP stacks, while SPIFFE/SPIRE~\cite{spiffe} establishes node/pod workload identity rather than human-to-agent delegation DAG pruning.
+  \item \textbf{Distributed Revocation \& Academic Agent Literature:} Classic distributed revocation and authorization systems such as CRLite~\cite{larisch17} and Google Zanzibar~\cite{pang19} establish compact push-based revocation filters and bounded-staleness edge evaluation, while Gray \& Cheriton~\cite{gray89} and Yu \& Vahdat~\cite{yu02} formalize time-bounded fail-closed leases and continuous consistency bounds. In academic security literature, Fett et al.~\cite{fett16} formalize OAuth 2.0 web flows without multi-hop agent caches; Tabiban et al.~\cite{tabiban22}, Yang et al.~\cite{yang23}, and Lipcsey-Magyar et al.~\cite{lipcsey26} address post-hoc provenance or flow fingerprinting; South et al.~\cite{south25} and Goswami~\cite{goswami25} (\textit{Agentic JWT}) focus on conceptual delegation and mint-time integrity; and Srinivasan \& Paramadilok~\cite{srinivasan26} (\textit{CUSTOS}) sequence volatile capture before container containment. Most closely, two concurrent 2026 preprints---Zhu \& Wang~\cite{zhu26} and Liu, Yu, \& Zhang (\texttt{DAI '26})~\cite{liu26}---address agent revocation directly. Liu et al.~\cite{liu26} empirically separate revocation receipt (\texttt{C2/C3}) from gateway enforcement (\texttt{C4/C5}) on Keycloak + MCP, directly paralleling our distinction between broker \texttt{200 ACK} and gateway convergence. Architecture 03 complements~\cite{zhu26,liu26} by contributing canonical \texttt{FOR UPDATE} mint-vs-revoke serialization, shared Redis cross-replica DPoP replay protection, kernel \texttt{tc netem} fault revalidation, and the E4 multi-token ($K \in \{1, 50, 500\}$) consistency-vs-performance study.
+\end{itemize}
+
+\section{System Model \& Architecture}
+Architecture 03 separates the \textbf{synchronous data plane} (MCP tool-call mediation) from the \textbf{asynchronous revocation control plane} (PostgreSQL lineage indexing and signed SSE event distribution), as illustrated in Figure~\ref{fig:arch}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig01_system_architecture.png}
+  \caption{System architecture separating the synchronous data plane from the asynchronous revocation control plane.}
+  \label{fig:arch}
+\end{figure}
+
+\subsection{Delegation Tree Model}
+As shown in Figure~\ref{fig:tree}, a Human Principal (\texttt{sub: alice}) issues a root token to \texttt{Agent A}, which delegates via \texttt{RFC 8693} token exchange to \texttt{Agent B} (and subsequently \texttt{Agent C}) and independently to sibling \texttt{Agent D}. Each delegation node is indexed in PostgreSQL 16 with \texttt{(delegation\_id, root\_delegation\_id, parent\_delegation\_id, jti, status, expires\_at)}. Revoking \texttt{Agent B} prunes the $\{\texttt{Agent B}, \texttt{Agent C}\}$ subtree while preserving \texttt{Agent A} and sibling \texttt{Agent D}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig02_delegation_tree.png}
+  \caption{Four-agent delegation tree and selective subtree revocation semantics.}
+  \label{fig:tree}
+\end{figure}
+
+\subsection{System Components}
+The testbed comprises nine containerized services summarized in Table~\ref{tab:components}.
+
+\begin{table*}[t]
+\centering
+\caption{Architecture 03 System Components \& Resource Limits.}
+\label{tab:components}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}l l l c l X@{}}
+\toprule
+\textbf{Component} & \textbf{Service Name} & \textbf{Base Image / Runtime} & \textbf{CPU / RAM} & \textbf{Port(s)} & \textbf{Primary Responsibilities} \\
+\midrule
+Identity Provider & \texttt{arch03-keycloak} & \texttt{keycloak:26.2} & 1.50 / 1280M & 8080, 9000 & Issues RS256 OAuth 2.0 / \texttt{RFC 8693} tokens (\texttt{realm-arch03}) and serves \texttt{RFC 7662} introspection. \\
+Revocation Broker & \texttt{arch03-revocation-broker} & \texttt{python:3.12-slim} & 0.50 / 384M & 8001 & Indexes delegation trees, runs \texttt{FOR UPDATE} subtree revocations, signs ES256 SETs, streams SSE + \texttt{/snapshot}. \\
+Lineage Datastore & \texttt{arch03-postgres} & \texttt{postgres:16-alpine} & 0.50 / 384M & 5432 (int.) & Stores \texttt{delegations} (root, parent, status, \texttt{expires\_at}) and monotonic \texttt{revocation\_events} (\texttt{seq}). \\
+MCP Gateway (GW1) & \texttt{arch03-mcp-gateway} & \texttt{python:3.12-slim} & 0.50 / 384M & 8002 & Enforces JWT/DPoP, checks \texttt{RevocationFilterCache}, verifies ES256 SETs, fails closed (\texttt{503}). \\
+MCP Gateway (GW2, B3) & \texttt{arch03-mcp-gateway-2} & \texttt{python:3.12-slim} & 0.50 / 384M & 8004 & Second gateway replica in B3 sharing \texttt{RedisDPoPReplayCache} and independent SSE stream. \\
+Shared DPoP Cache (B3) & \texttt{arch03-redis} & \texttt{redis:7.0-alpine} & 0.25 / 128M & 6379 (int.) & Atomic cross-replica DPoP \texttt{jti} replay protection via \texttt{SET dpop:jti:<hash> 1 EX <ttl> NX}. \\
+L7 Load Balancer (B3) & \texttt{arch03-lb} & \texttt{nginx:1.27-alpine} & 0.25 / 96M & 8088 & Round-robins across GW1/GW2; excludes \texttt{http\_503} from \texttt{proxy\_next\_upstream}. \\
+Mock MCP Resource & \texttt{arch03-mock-mcp-server} & \texttt{python:3.12-slim} & 0.50 / 256M & 8003 & Simulates upstream MCP server; enforces \texttt{X-Gateway-Secret} (\texttt{403} on direct bypass). \\
+Agent Simulator & \texttt{arch03-agent-simulator} & \texttt{python:3.12-slim} & 0.50 / 256M & --- & Executes B1--B4 workloads, serves synthetic JWKS (\texttt{:18080}) for B1/B3 DPoP, collects ns telemetry. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\section{Threat Model \& Security Boundaries}
+We consider an adversary capable of compromising a delegated sub-agent (\texttt{Agent B} or \texttt{Agent C}), replaying stolen bearer or DPoP-bound tokens across load-balanced gateway replicas, racing child delegation (\texttt{create\_delegation}) against branch revocation (\texttt{revoke\_branch}), injecting forged revocation/snapshot frames into the control plane, or inducing network partitions and Redis/broker outages (Table~\ref{tab:threat}).
+
+\begin{table*}[t]
+\centering
+\caption{Threat Model, Defenses, and Explicit Security Boundaries.}
+\label{tab:threat}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}l X X X@{}}
+\toprule
+\textbf{Threat Vector} & \textbf{Architectural Defense} & \textbf{Code / Verification Basis} & \textbf{Residual Risk / Boundary} \\
+\midrule
+\textbf{T1: Compromised Agent} & \texttt{POST /api/v1/revocations/branch} revokes target + CTE descendants; GW blocks \texttt{jti}, \texttt{delegation\_id}, or \texttt{ancestors} (\texttt{401}). & \texttt{repository.py}, B2 ($810/810$), B3 S8, E4 ($0/9$ SSE stale trials). & Admission-time only; in-flight calls not cancelled. Holds below $100\text{k}$ cache entries (\texttt{L14}). \\
+\textbf{T2: Token Replay} & \texttt{verify\_dpop\_proof\_async} checks \texttt{cnf.jkt}, \texttt{htm}/\texttt{htu}/\texttt{iat}/\texttt{ath}, rejects \texttt{Bearer} downgrade (\texttt{401}), enforces Redis \texttt{SET EX NX}. & \texttt{dpop.py}, B1 ($N=4,000$), B3 S2 (GW1 \texttt{200}, GW2 \texttt{401}). & B1/B3 used synthetic JWKS \texttt{cnf.jkt} (\texttt{L1}); volatile Redis has $70\text{ s}$ restart window \& $128\text{M}$ OOM risk (\texttt{L16}). \\
+\textbf{T3: Mint-vs-Revoke Race} & Root-row + parent-row \texttt{SELECT ... FOR UPDATE}; \texttt{create\_delegation} rejects \texttt{REVOKED}/\texttt{EXPIRED} parents (\texttt{409}). & \texttt{repository.py}, \texttt{test\_postgres\_sql.py}, Exp A ($0/6,400$ post-sync). & Unmediated IdP minting and \texttt{X-Delegation-Id} fallback when JWT lacks \texttt{delegation\_id} (\texttt{L13}). \\
+\textbf{T4: Control-Plane Injection} & \texttt{X-Broker-Subscriber-Key}, ES256 JWS SETs (\texttt{typ="secevent+jwt"}), \texttt{kid}/\texttt{iss}/\texttt{aud}/\texttt{iat}/\texttt{exp}, \texttt{SETReplayCache}. & \texttt{set\_signer.py}, \texttt{set\_verifier.py}, B1, B3, \texttt{test\_e1\_signed\_set.py}. & Internal HTTP plaintext on \texttt{arch03\_isolated\_net}; requires mTLS in production (\texttt{L5}). \\
+\textbf{T5: Partition / Outage} & \texttt{is\_stale(5000 ms)} fails closed (\texttt{503}); Redis outage fails closed (\texttt{503}); \texttt{nginx} propagates \texttt{503}. & \texttt{main.py}, B3 S5 ($4/4$), S6 ($10/10$), S7 ($5/5$ \texttt{503}). & $[0, 5000\text{ ms}]$ grace window (\texttt{L8}); \texttt{time.time\_ns()} sensitivity; passive \texttt{nginx} routes $50\%$ to GW2 (\texttt{L16}). \\
+\textbf{T6: OOO / Gap Replay} & Monotonic \texttt{\_advance\_last\_event\_id(seq)}; \texttt{seq > head\_seq + 1} triggers \texttt{/snapshot} resync. & \texttt{sse\_sync.py}, \texttt{revocation\_cache.py}, B3 S3 ($2$ replayed frames). & \texttt{SERIAL} multi-tree commit-order visibility anomaly (\texttt{L15}); local $100\text{k}$ caches (\texttt{L14}). \\
+\textbf{T7: Direct Bypass} & \texttt{mock-resource} enforces \texttt{X-Gateway-Secret} (\texttt{403 Forbidden} without secret). & \texttt{mock-resource/app/main.py}, \texttt{exp\_gateway\_bypass.json}. & Unmediated external SaaS/MCP servers remain outside trust boundary (\texttt{L3}); static secret (\texttt{L5}). \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\noindent\textbf{Explicit Trust \& Scope Boundaries:}
+(1)~\textbf{Mediation Invariant (\texttt{T7}):} Revocation guarantees apply strictly to tool calls mediated by \texttt{mcp-gateway} (enforced against cooperating upstream servers via \texttt{X-Gateway-Secret}, returning \texttt{403 Forbidden} on direct bypass). Unmediated external MCP/SaaS servers accepting stateless JWTs directly remain outside the trust boundary until \texttt{exp}.
+(2)~\textbf{Admission-Time Enforcement Only:} \texttt{mcp-gateway} checks revocation at \texttt{POST /mcp/tools/call} admission (with $5.0\text{ s}$ upstream timeout); in-flight upstream tool executions already past admission are \textbf{not} cancelled.
+(3)~\textbf{DPoP Issuance Boundary:} While \texttt{mcp-gateway} enforces full \texttt{RFC 9449} validation (\texttt{cnf.jkt}, \texttt{htm}, \texttt{htu}, \texttt{iat}, \texttt{ath}, downgrade guard, and Redis \texttt{SET EX NX}), B1 DPoP modes and B3 used synthetic RS256 JWKS \texttt{cnf.jkt} tokens because live Keycloak 26.2 (\texttt{realm-arch03}) omitted \texttt{cnf.jkt} even with \texttt{dpop.bound.access.tokens="true"}. Real Keycloak end-to-end DPoP interoperability and multi-hop \texttt{RFC 8693} \texttt{cnf.jkt} preservation are \textbf{not demonstrated}.
+(4)~\textbf{IdP--Broker Coupling \& JWT Lineage Claims:} In the evaluated prototype (\texttt{[Anonymized for Double-Blind Review]}), Keycloak \texttt{RFC 8693} \texttt{/token} is not transactionally coupled to \texttt{revocation-broker}, and \texttt{mcp-gateway} falls back to client-supplied \texttt{X-Delegation-Id} or body \texttt{delegation\_id} when \texttt{claims.delegation\_id} is absent. Production deployments must require cryptographically bound \texttt{delegation\_id} and \texttt{ancestors} claims in IdP-signed JWTs and reject tokens lacking them.
+(5)~\textbf{Plaintext Internal Transport:} Internal keys traverse plaintext HTTP on \texttt{arch03\_isolated\_net}; multi-host/production deployment requires mTLS (e.g., SPIFFE/SPIRE~\cite{spiffe}).
+
+\section{Transactional Lineage \& Subtree Revocation Protocol}
+To prevent phantom-child races where a compromised parent registers a new child delegation concurrently with its own revocation, \texttt{revocation-broker} (\texttt{repository.py}) implements canonical \textbf{root-row \texttt{SELECT ... FOR UPDATE} serialization}:
+\begin{enumerate}
+  \item \textbf{Canonical Lock Ordering:} Both \texttt{create\_delegation} and \texttt{revoke\_branch} begin a PostgreSQL transaction by locking \texttt{root\_delegation\_id} (\texttt{FOR UPDATE}), followed by locking the parent or target row (\texttt{FOR UPDATE}). This linearizes concurrent mints and revocations within the same delegation tree without deadlocks (though high-fanout concurrent mints under a single root serialize on that root row).
+  \item \textbf{Expired/Revoked-Parent Guard (\texttt{A3}):} Inside the \texttt{FOR UPDATE} lock, \texttt{create\_delegation} rejects child registration with \texttt{409 Conflict} if \texttt{parent["status"]} is \texttt{'REVOKED'} or \texttt{'EXPIRED'}, or if \texttt{parent["expires\_at"] <= now(utc)}.
+  \item \textbf{Idempotent Recursive CTE Revocation:} \texttt{revoke\_branch} checks \texttt{revocation\_events WHERE idempotency\_key = \%s}, discovers unrevoked descendants via recursive CTE, atomically updates their status to \texttt{'REVOKED'}, counts preserved \texttt{'ACTIVE'} siblings, and inserts into \texttt{revocation\_events} (\texttt{ON CONFLICT (idempotency\_key) DO NOTHING RETURNING seq}).
+  \item \textbf{Snapshot Isolation, HTTP 200 ACK Semantics, \& Multi-Tree Visibility Caveat:} \texttt{get\_snapshot} executes under \texttt{REPEATABLE READ}~\cite{berenson95}. As shown in Figure~\ref{fig:seq}, \texttt{POST /api/v1/revocations/branch} commits to PostgreSQL, enqueues an ES256-signed SET into \texttt{SSEBroadcaster} (\texttt{asyncio.Queue(maxsize=1024)}), and returns \texttt{HTTP 200 ACK}---meaning \textit{durable PostgreSQL commit + SSE broadcast enqueued}, \textbf{not} global replica convergence. Three prototype limitations apply: (a) \texttt{SERIAL} \texttt{seq} is assigned before commit across \textit{independent} root trees, so if Tree B (\texttt{seq=11}) commits before Tree A (\texttt{seq=10}) while a gateway triggers \texttt{get\_snapshot()} (\texttt{head\_seq=11}), \texttt{seq=10} can be silently skipped on arrival (\texttt{10 <= 11}); (b) \texttt{revoke\_branch} commits before \texttt{publish()} without a transactional outbox; and (c) full subscriber queues drop oldest frames (detected at the next $2.0\text{ s}$ heartbeat).
+\end{enumerate}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig03_revocation_sequence.png}
+  \caption{Revocation sequence contrasting synchronous broker acknowledgment with asynchronous gateway convergence.}
+  \label{fig:seq}
+\end{figure}
+
+\section{Event-Driven Gateway Enforcement \& Fail-Closed State Machine}
+Each \texttt{mcp-gateway} replica synchronizes revocation state via \texttt{SSESyncWorker} and enforces a \textbf{bounded-staleness fail-closed lease}~\cite{gray89,yu02} (Figure~\ref{fig:fsm}):
+\begin{itemize}
+  \item \textbf{Authenticated Signed SETs (\texttt{A1}):} \texttt{revocation-broker} requires \texttt{X-Broker-Subscriber-Key} (\texttt{hmac.compare\_digest}). When \texttt{REQUIRE\_SIGNED\_SET=true}, both \texttt{/api/v1/events/snapshot} (\texttt{application/secevent+jwt}) and \texttt{/api/v1/events/stream} frames are verified by \texttt{SETVerifier} (ES256 JWS signature, \texttt{kid}, \texttt{iss}, \texttt{aud}, \texttt{iat}/\texttt{exp}, and process-local \texttt{SETReplayCache} of $100,000$ \texttt{jti} entries).
+  \item \textbf{Monotonic Anti-Rollback \& Gap Recovery (\texttt{A2}):} \texttt{\_advance\_last\_event\_id(seq)} enforces $\max(\text{current}, \text{seq})$, preventing \texttt{Last-Event-ID} rollback on out-of-order frames or rejected SETs. If a heartbeat (\texttt{SSE\_HEARTBEAT\_SEC=2.0 s}) reports \texttt{head\_seq > cache.head\_seq} or a delta exhibits \texttt{seq > head\_seq + 1}, the worker invokes \texttt{fetch\_snapshot()}.
+  \item \textbf{Fail-Closed \texttt{503} Leases \& Prototype Cache/Clock Caveats:} \texttt{RevocationFilterCache.is\_stale(MAX\_STALENESS\_MS)} ($5000\text{ ms}$ default) is checked \textbf{first} on \texttt{POST /mcp/tools/call} and \texttt{/health/ready}, returning \texttt{503 GATEWAY\_STATE\_STALE} with zero upstream calls if exceeded. Two code-level prototype caveats exist: (1) \texttt{is\_stale()} uses wall-clock \texttt{time.time\_ns()} rather than \texttt{time.monotonic\_ns()}, making the $5000\text{ ms}$ lease sensitive to NTP/clock jumps; and (2) \texttt{RevocationFilterCache} clears/omits \texttt{\_jti\_expirations} on \texttt{apply\_raw\_snapshot}/\texttt{apply\_caep\_delta} and falls back to arbitrary \texttt{set.pop()} eviction above $100,000$ entries (with $O(N)$ \texttt{prune\_expired()}), which would silently un-revoke active entries above $100,000$ revocations.
+\end{itemize}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig04_sse_failclosed_state_machine.png}
+  \caption{Gateway SSE synchronization and fail-closed state machine.}
+  \label{fig:fsm}
+\end{figure}
+
+\section{Multi-Gateway Consistency \& Distributed DPoP Replay Protection}
+In multi-replica deployments, stateless round-robin load balancing breaks process-local DPoP replay caches because an attacker can replay a DPoP proof (\texttt{jti}) against a second replica. Architecture 03 moves \texttt{DPoPReplayCache} to a shared \texttt{redis:7.0-alpine} instance using atomic \texttt{SET dpop:jti:<sha256(jti:jkt)> 1 EX <ttl> NX}.
+
+\begin{itemize}
+  \item \textbf{Fail-Closed Redis Dependency \& Routing Caveats:} When \texttt{REQUIRE\_DPOP=true} and \texttt{REDIS\_URL} is configured, any Redis error or timeout raises \texttt{503 DPOP\_REPLAY\_STORE\_UNAVAILABLE} with zero local-memory fallback, and \texttt{nginx-lb} excludes \texttt{http\_503} from \texttt{proxy\_next\_upstream} so \texttt{503} propagates directly to clients. However, in the prototype: (1) \texttt{redis:7.0-alpine} is a single volatile container ($128\text{M}$ RAM), so a Redis restart reopens a $70\text{ s}$ (\texttt{dpop\_max\_age\_sec + dpop\_clock\_skew\_sec}) replay window and an authenticated \texttt{jti} flood can trigger $128\text{M}$ OOM global \texttt{503}s; and (2) \texttt{nginx} passive health checks do not drain a \texttt{503}-returning partitioned replica, continuing to route $50\%$ of traffic to it.
+  \item \textbf{Single-Host Deployment Scope:} Experiment B3 evaluates this architecture as a \textbf{multi-replica, load-balanced, single-host Docker deployment} (\texttt{arch03\_b3\_edge} and \texttt{arch03\_isolated\_net}), \textbf{not} a multi-host, multi-AZ, or WAN deployment.
+\end{itemize}
+
+\section{Implementation \& Reproducibility Details}
+Architecture 03 is implemented in Python 3.12 (\texttt{FastAPI}, \texttt{Uvicorn}, \texttt{httpx}, \texttt{PyJWT}, \texttt{cryptography}, \texttt{psycopg 3.3.9}, \texttt{redis 5.3.1}) at prototype snapshot \texttt{[Anonymized for Double-Blind Review]}. All experiments executed on a Windows 11 host (13th Gen Intel Core i7-13700HX, 16 cores / 24 logical processors, 15.71 GiB RAM) running Docker \texttt{29.7.2} and Docker Compose \texttt{v5.4.0}.
+
+All primary benchmarks (B1--B4) use \texttt{time.perf\_counter\_ns()} (sub-microsecond resolution), superseding earlier \texttt{time.monotonic\_ns()} and $n=5$ netem runs. All $46/46$ raw evidence files across four \texttt{SHA256SUMS.txt} manifests pass SHA-256 verification ($0$ mismatches), and $82/82$ offline unit/security tests pass per service ($43$ gateway, $25$ broker, $7$ mock-resource, $7$ agent-simulator; SQL tests mock \texttt{\_FakePool}). Tables~\ref{tab:configs} and~\ref{tab:samples} (Appendix~\ref{app:configs}) summarize all experimental configurations, sample sizes, and statistical estimators.
+
+\section{Experimental Evaluation: Centerpiece E4 Multi-Token Trade-Off}
+Our centerpiece evaluation (\textbf{E4 / B4}) quantifies how active token cardinality $K \in \{1, 50, 500\}$ governs throughput, cache hit ratio, and post-revocation stale acceptances across four gateway modes: \texttt{sse\_local}, uncached \texttt{rfc7662\_introspect}, \texttt{rfc7662\_cached\_1000ms}, and \texttt{rfc7662\_cached\_5000ms} (process-local TTL cache). Across $12$ cells ($4 \times 3$), we measured $18,000$ requests ($n = 3$ repetitions of $500$ requests/cell, $df = 2$, $t_{0.975,2} = 4.3027$, $0$ errors) and $36$ live revocation-under-load trials ($3$ per cell, $0$ sibling disruptions).
+
+\subsection{Throughput, Hit-Ratio Collapse, and Workload/Baseline Scope}
+As shown in Figure~\ref{fig:e4_rps} and Table~\ref{tab:e4_perf}, \texttt{sse\_local} scales from $218.74\text{ RPS}$ ($K=1$, 95\% CI $[215.12, 222.35]$) to $216.51\text{ RPS}$ ($K=50$, $[158.29, 274.72]$) and $191.01\text{ RPS}$ ($K=500$, $[175.31, 206.70]$, $-12.7\%$). Notably, \texttt{sse\_local} gateway-local lookup overhead increases by only $+0.02\text{ ms}$ ($0.18 \rightarrow 0.20\text{ ms}$ p50, $0.53\text{--}0.63\text{ ms}$ p99), indicating that the $+11.82\text{ ms}$ end-to-end RTT p50 shift ($26.03 \rightarrow 37.85\text{ ms}$) stems from client/Keycloak/simulator loop overhead at $K=500$ rather than gateway revocation lookup. In contrast, \texttt{rfc7662\_cached\_1000ms} degrades monotonically by \textbf{$-48.3\%$} ($197.59 \rightarrow 151.16 \rightarrow 102.08\text{ RPS}$), converging to uncached \texttt{rfc7662\_introspect} ($101.22\text{ RPS}$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig05_e4_throughput_vs_k.png}
+  \caption{E4 throughput as a function of active token cardinality $K \in \{1, 50, 500\}$ with 95\% Student-$t$ CIs ($n=3, df=2$).}
+  \label{fig:e4_rps}
+\end{figure}
+
+Figure~\ref{fig:e4_hit} illustrates the revisit-interval mechanism ($\tau = K / \text{RPS} < \text{TTL}$): at $K=500$ with $\text{TTL}=1000\text{ ms}$ ($\tau \approx 4.9\text{ s} > 1.0\text{ s}$), hit ratio collapses from $97.00\%$ ($1,455/1,500$) to \textbf{$3.33\%$} ($50/1,500$). Extending TTL to $5000\text{ ms}$ raises $K=500$ hit ratio to $36.67\%$ ($550/1,500$), but repetition RPS swings ($105.46, 178.79, 111.75\text{ RPS}$; $\text{SD} = 40.64\text{ RPS}$; 95\% CI $[31.04, 232.96]\text{ RPS}$) shift $\tau$ across $2.8\text{--}4.7\text{ s}$, straddling the $5.0\text{ s}$ expiry boundary and indicating probable cross-repetition cache-state coupling between sequential repetitions at $K=500$. We note two scope boundaries: (1) uniform round-robin access is the worst-case regime for fixed-TTL caching compared to Zipfian skewed workloads~\cite{breslau99}; and (2) alternative baselines such as short-lived JWTs ($5\text{--}60\text{ s}$ \texttt{exp}~\cite{rfc9700}), synchronous Redis \texttt{jti} blocklists, or \texttt{RFC 8935}/\texttt{8936} HTTP push/poll~\cite{rfc8935,rfc8936} were not included in E4 (Section~\ref{sec:discussion}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig06_e4_cache_hit_ratio_vs_k.png}
+  \caption{E4 introspection cache hit ratio across token cardinalities $K \in \{1, 50, 500\}$.}
+  \label{fig:e4_hit}
+\end{figure}
+
+\begin{table*}[t]
+\centering
+\caption{E4 (B4) Multi-Token Throughput \& Latency Results ($K \in \{1, 50, 500\}$, $n=3$ Reps, $N=1,500$/Cell).}
+\label{tab:e4_perf}
+\scriptsize
+\begin{tabular}{@{}l c c c c c c c@{}}
+\toprule
+\textbf{Mode} & $K$ & \textbf{Per-Rep RPS (0 / 1 / 2)} & \textbf{RPS Mean} & \textbf{RPS SD} & \textbf{95\% Student-$t$ CI} & \textbf{RTT p50 / p95 / p99 (ms)} & \textbf{GW p50 / p95 / p99 (ms)} \\
+\midrule
+\texttt{sse\_local} & 1 & 218.36 / 220.34 / 217.50 & \textbf{218.74} & 1.46 & [215.12, 222.35] & 26.03 / 101.97 / 169.60 & \textbf{0.18 / 0.30 / 0.53} \\
+\texttt{sse\_local} & 50 & 240.43 / 215.49 / 193.59 & \textbf{216.51} & 23.43 & [158.29, 274.72] & 27.02 / 103.97 / 183.42 & \textbf{0.18 / 0.33 / 0.59} \\
+\texttt{sse\_local} & 500 & 187.30 / 198.30 / 187.42 & \textbf{191.01} & 6.32 & [175.31, 206.70] & 37.85 / 110.39 / 190.33 & \textbf{0.20 / 0.39 / 0.63} \\
+\texttt{rfc7662\_introspect} & 1 & 86.27 / 94.43 / 101.62 & 94.11 & 7.68 & [75.03, 113.19] & 97.98 / 186.35 / 206.23 & 74.54 / 108.76 / 169.88 \\
+\texttt{rfc7662\_introspect} & 50 & 105.63 / 96.30 / 98.02 & 99.98 & 4.96 & [87.65, 112.31] & 96.56 / 170.10 / 208.17 & 72.85 / 100.72 / 175.35 \\
+\texttt{rfc7662\_introspect} & 500 & 99.53 / 100.44 / 103.68 & 101.22 & 2.18 & [95.80, 106.63] & 96.60 / 167.59 / 197.11 & 72.95 / 99.01 / 153.37 \\
+\texttt{rfc7662\_cached\_1000ms} & 1 & 198.90 / 199.82 / 194.05 & 197.59 & 3.10 & [189.88, 205.30] & 30.88 / 113.23 / 194.39 & 0.18 / 0.32 / 82.86 \\
+\texttt{rfc7662\_cached\_1000ms} & 50 & 146.67 / 160.56 / 146.26 & 151.16 & 8.14 & [130.94, 171.38] & 70.49 / 157.69 / 201.04 & 0.22 / 86.65 / 109.99 \\
+\texttt{rfc7662\_cached\_1000ms} & 500 & 102.03 / 105.94 / 98.26 & 102.08 & 3.84 & [92.54, 111.61] & 96.52 / 167.79 / 203.54 & 72.14 / 99.46 / 167.20 \\
+\texttt{rfc7662\_cached\_5000ms} & 1 & 201.96 / 198.91 / 181.00 & 193.95 & 11.33 & [165.82, 222.09] & 36.54 / 111.25 / 178.93 & 0.18 / 0.31 / 42.10 \\
+\texttt{rfc7662\_cached\_5000ms} & 50 & 193.35 / 189.09 / 218.25 & 200.23 & 15.75 & [161.11, 239.35] & 30.97 / 107.40 / 171.11 & 0.18 / 0.37 / 74.04 \\
+\texttt{rfc7662\_cached\_5000ms} & 500 & 105.46 / 178.79 / 111.75 & 132.00 & 40.64 & [31.04, 232.96] & 90.73 / 157.93 / 196.26 & 24.12 / 94.72 / 114.28 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Stale Acceptances, Visibility Delay, and Memory Cost}
+Crucially, Figure~\ref{fig:e4_stale}, Figure~\ref{fig:e4_vis}, and Table~\ref{tab:e4_stale} show that rescuing cached introspection with longer TTLs linearly widens the post-revocation stale-acceptance window:
+\begin{itemize}
+  \item \texttt{rfc7662\_cached\_1000ms} exhibited $100\%$ trial-level staleness ($3/3$ per cell), yielding \textbf{$79$ cumulative stale accepts across $9$ trials} ($7.67\text{--}10.67$ mean/trial, i.e., $7.7\text{--}10.7$) and $784.41\text{--}873.05\text{ ms}$ mean visibility delay.
+  \item \texttt{rfc7662\_cached\_5000ms} exhibited $100\%$ trial-level staleness ($3/3$ per cell), yielding \textbf{$547$ cumulative stale accepts across $9$ trials} ($57.67\text{--}62.67$ mean/trial, i.e., $57.7\text{--}62.7$) and $4,806.18\text{--}4,837.67\text{ ms}$ mean visibility delay.
+  \item \texttt{sse\_local} recorded \textbf{$0/9$ stale-accept trials} across $K \in \{1, 50, 500\}$ (clustered Clopper-Pearson 95\% one-sided upper bound $28.31\%$, two-sided $33.63\%$, $N_{\text{eff}} \le 9$; held below the $100,000$-entry cache cap), with mean visibility delay $16.54\text{ ms}$ ($K=1$, $[13.98, 20.71]$), $33.38\text{ ms}$ ($K=50$, $[18.43, 50.30]$; Gaussian $df=2$ CI $[-6.43, 73.20]\text{ ms}$ is a small-sample artifact), and $37.95\text{ ms}$ ($K=500$, $[33.17, 44.28]$). This breaks the TTL-staleness coupling in steady state at the cost of $\sim 13\text{--}14\text{ MiB}$ extra gateway RAM ($59.35\text{--}60.13\text{ MiB}$ vs.\ $44.64\text{--}46.34\text{ MiB}$), while retaining a $[0, 5000\text{ ms}]$ grace window on silent broker disconnect.
+\end{itemize}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig07_e4_stale_accepts.png}
+  \caption{E4 total stale token acceptances following revocation across modes and $K$ ($n=3$ trials/cell).}
+  \label{fig:e4_stale}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig08_revocation_visibility.png}
+  \caption{E4 revocation visibility delay across modes and $K$ (log scale, mean and $[\min, \max]$ range).}
+  \label{fig:e4_vis}
+\end{figure}
+
+\begin{table*}[t]
+\centering
+\caption{E4 (B4) Cache Hit Ratio, Revocation Visibility, Stale Accepts, and Gateway Resources.}
+\label{tab:e4_stale}
+\scriptsize
+\begin{tabular}{@{}l c c c c c c c c@{}}
+\toprule
+\textbf{Mode} & $K$ & \textbf{Hits / Misses} & \textbf{Hit (\%)} & \textbf{Vis Mean / Med / Max (ms)} & \textbf{Vis 95\% CI (ms)} & \textbf{Stale Total (Mean / Max)} & \textbf{Trial Rate} & \textbf{GW Mem (MiB)} \\
+\midrule
+\texttt{sse\_local} & 1 & 0 / 0 & --- & \textbf{16.54 / 14.93 / 20.71} & [7.50, 25.58] & \textbf{0 (0.00 / 0)} & \textbf{0/3 (0\%)} & 60.13 / 63.70 \\
+\texttt{sse\_local} & 50 & 0 / 0 & --- & \textbf{33.38 / 31.41 / 50.30} & [-6.43, 73.20]* & \textbf{0 (0.00 / 0)} & \textbf{0/3 (0\%)} & 59.37 / 59.78 \\
+\texttt{sse\_local} & 500 & 0 / 0 & --- & \textbf{37.95 / 36.40 / 44.28} & [23.75, 52.15] & \textbf{0 (0.00 / 0)} & \textbf{0/3 (0\%)} & 59.35 / 59.62 \\
+\texttt{rfc7662\_introspect} & 1 & 0 / 0 & 0.00\% & 57.05 / 59.30 / 62.15 & [40.83, 73.27] & 0 (0.00 / 0) & 0/3 (0\%) & 46.34 / 50.34 \\
+\texttt{rfc7662\_introspect} & 50 & 0 / 0 & 0.00\% & 58.70 / 60.56 / 73.89 & [18.47, 98.93] & 0 (0.00 / 0) & 0/3 (0\%) & 46.08 / 46.32 \\
+\texttt{rfc7662\_introspect} & 500 & 0 / 0 & 0.00\% & 54.93 / 57.23 / 63.49 & [30.30, 79.56] & 0 (0.00 / 0) & 0/3 (0\%) & 46.25 / 46.64 \\
+\texttt{rfc7662\_cached\_1000ms} & 1 & 1,455 / 45 & 97.00\% & 799.40 / 783.80 / 836.31 & [719.67, 879.13] & 24 (8.00 / 9) & 3/3 (100\%) & 44.64 / 45.35 \\
+\texttt{rfc7662\_cached\_1000ms} & 50 & 1,113 / 387 & 74.20\% & 784.41 / 771.22 / 814.39 & [719.76, 849.06] & 23 (7.67 / 10) & 3/3 (100\%) & 45.69 / 46.20 \\
+\texttt{rfc7662\_cached\_1000ms} & 500 & 50 / 1,450 & \textbf{3.33\%} & 873.05 / 874.74 / 889.90 & [828.95, 917.15] & 32 (10.67 / 11) & 3/3 (100\%) & 46.19 / 46.95 \\
+\texttt{rfc7662\_cached\_5000ms} & 1 & 1,490 / 10 & 99.33\% & 4,837.67 / 4,829.62 / 4,897.66 & [4,697.58, 4,977.76] & 173 (57.67 / 60) & 3/3 (100\%) & 45.32 / 46.95 \\
+\texttt{rfc7662\_cached\_5000ms} & 50 & 1,450 / 50 & 96.67\% & 4,817.62 / 4,836.74 / 4,837.55 & [4,733.61, 4,901.64] & 188 (62.67 / 65) & 3/3 (100\%) & 45.66 / 46.03 \\
+\texttt{rfc7662\_cached\_5000ms} & 500 & 550 / 950 & \textbf{36.67\%} & 4,806.18 / 4,789.56 / 4,861.11 & [4,684.98, 4,927.38] & 186 (62.00 / 64) & 3/3 (100\%) & 46.23 / 46.84 \\
+\bottomrule
+\end{tabular}
+\vspace{2pt}
+\raggedright *For \texttt{sse\_local} ($K=50$), the negative lower $t$-bound ($-6.43\text{ ms}$) is a small-sample ($df=2$) Gaussian artifact; observed delays were $[18.45, 50.30]\text{ ms}$. Clustered Clopper-Pearson 95\% 1-sided bound for $0/9$ \texttt{sse\_local} trials: $28.31\%$.
+\end{table*}
+
+\section{Supporting Evaluations (B1, B2, B3, and Exp A/C)}
+
+\subsection{B1: Live-Stack Cryptographic Overhead}
+Across $4,000$ sequential requests (\texttt{concurrency=1}, $4$ modes $\times$ $5$ reps $\times$ $200$ requests, $df=4$) and $200$ live revocations (Figure~\ref{fig:b1}, Table~\ref{tab:b1}): enabling \texttt{REQUIRE\_SIGNED\_SET=true} adds negligible hot-path gateway overhead ($0.223 \pm 0.027\text{ ms}$ vs.\ $0.234 \pm 0.013\text{ ms}$ rep p50 mean). Enabling \texttt{REQUIRE\_DPOP=true} adds \textbf{$+0.336\text{ ms}$} median gateway-local overhead ($0.223 \rightarrow 0.559\text{ ms}$, non-overlapping CIs). Crucially, B1 is confounded by a mixed-issuer boundary: \texttt{baseline} and \texttt{signed\_set\_only} used live Keycloak 26.2, whereas \texttt{dpop\_only} and \texttt{dpop\_and\_signed\_set} used a Synthetic RS256 JWKS issuer because Keycloak 26.2 omitted \texttt{cnf.jkt}. Consequently, end-to-end RPS ($216.39$ vs.\ $179.28$ / $159.78\text{ RPS}$, where \texttt{baseline} $219.40 \pm 35.78$ and \texttt{dpop\_and\_signed\_set} $164.81 \pm 39.70$ CIs also overlap) reflects \texttt{concurrency=1} ($1/\text{mean RTT}$) across heterogeneous issuers and is \textbf{not} a pure DPoP throughput comparison; gateway-local \texttt{X-Gateway-Overhead-Ns} provides the closest isolation of DPoP verification cost (though \texttt{baseline} vs.\ \texttt{dpop\_only} still crosses Keycloak vs.\ synthetic JWKS). \texttt{dpop\_only} also showed an isolated $72.54\text{ ms}$ propagation \texttt{p99} tail spike.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig09_b1_crypto_overhead.png}
+  \caption{B1 live-stack cryptographic overhead across enforcement modes.}
+  \label{fig:b1}
+\end{figure}
+
+\begin{table*}[t]
+\centering
+\caption{B1 Live-Stack Cryptographic Overhead Results ($N=1,000$/Mode, $n=5$ Reps, $df=4$, \texttt{concurrency=1}).}
+\label{tab:b1}
+\scriptsize
+\begin{tabular}{@{}l l c c c c c@{}}
+\toprule
+\textbf{Mode} & \textbf{Token Issuer (Confound)} & \textbf{Pooled RPS} & \textbf{Rep RPS Mean $\pm$ 95\% CI} & \textbf{Rep RTT p50 (ms)} & \textbf{Rep GW p50 (ms)} & \textbf{Pooled Prop p50 / p95 / p99 (ms)} \\
+\midrule
+\texttt{baseline} & Keycloak 26.2 & 216.39 & $219.40 \pm 35.78$ & $3.99 \pm 0.78$ & $0.223 \pm 0.027$ & 9.39 / 12.59 / 13.48 \\
+\texttt{dpop\_only} & Synthetic RS256 JWKS & 179.28 & $179.77 \pm 13.00$ & $4.65 \pm 0.36$ & $0.559 \pm 0.027$ & 8.21 / 26.96 / 72.54 \\
+\texttt{signed\_set\_only} & Keycloak 26.2 & 194.77 & $195.86 \pm 20.07$ & $4.46 \pm 0.51$ & $0.234 \pm 0.013$ & 8.86 / 12.12 / 14.94 \\
+\texttt{dpop\_and\_signed\_set} & Synthetic RS256 JWKS & 159.78 & $164.81 \pm 39.70$ & $5.23 \pm 1.23$ & $0.596 \pm 0.072$ & 8.33 / 10.64 / 12.59 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{B2: Kernel \texttt{tc netem} Network Fault Revalidation}
+Across $800$ link-isolated \texttt{tc netem}~\cite{hemminger05} trials ($8$ conditions $\times$ $100$ trials, $0\text{--}500\text{ ms}$ delay, $100\pm 25\text{ ms}$ jitter, $1\text{--}5\%$ loss) plus $10$ broker \texttt{pause/unpause} trials (Table~\ref{tab:b2}): $810/810$ \texttt{Agent C} calls were denied (\texttt{401}), $810/810$ \texttt{Agent D} siblings succeeded (\texttt{200}), and $0$ unauthorized acceptances occurred. Per-condition Clopper-Pearson 95\% one-sided upper bounds are $2.95\%$ ($N=100$ each) and $25.89\%$ for recovery ($N=10$; pooled $0.3692\%$ across $N=810$, all subject to single-host clustering $N_{\text{eff}} \le N$). Propagation p50 tracked injected delay ($20.12\text{ ms} \rightarrow 522.36\text{ ms}$), with SSE-port TCP retransmits observed via \texttt{ss -ti} under $250\text{ ms}$ ($1$), $500\text{ ms}$ ($1$), and $5\%$ loss ($2$).
+
+\begin{table*}[t]
+\centering
+\caption{B2 Kernel \texttt{tc netem} Network Fault Revalidation ($N=810$ Trials Total; $810/810$ Siblings Allowed).}
+\label{tab:b2}
+\scriptsize
+\begin{tabular}{@{}l c c c c c c c@{}}
+\toprule
+\textbf{Condition} & $N$ & \textbf{Prop Mean $\pm$ SD (ms)} & \textbf{Prop p50 / p95 / p99 / Max (ms)} & \textbf{SSE p50 (ms)} & \textbf{Retrans} & \textbf{C Denied} & \textbf{CP 1-Sided} \\
+\midrule
+\texttt{baseline\_0ms\_0pct} & 100 & $21.92 \pm 10.39$ & 20.12 / 32.99 / 75.31 / 83.95 & 4.22 & 0 / 0 & 100/100 & 2.95\% \\
+\texttt{delay\_50ms} & 100 & $73.64 \pm 5.44$ & 74.37 / 81.03 / 86.80 / 89.63 & 59.95 & 0 / 0 & 100/100 & 2.95\% \\
+\texttt{delay\_100ms} & 100 & $126.16 \pm 8.65$ & 125.61 / 138.20 / 149.67 / 179.01 & 109.68 & 0 / 0 & 100/100 & 2.95\% \\
+\texttt{delay\_250ms} & 100 & $273.35 \pm 9.71$ & 272.41 / 282.69 / 324.08 / 337.73 & 258.05 & 1 / 0 & 100/100 & 2.95\% \\
+\texttt{delay\_500ms} & 100 & $522.30 \pm 5.42$ & 522.36 / 530.56 / 534.84 / 543.63 & 507.42 & 1 / 0 & 100/100 & 2.95\% \\
+\texttt{jitter\_100ms\_25ms} & 100 & $124.03 \pm 25.20$ & 123.18 / 166.32 / 177.44 / 194.14 & 108.51 & 0 / 0 & 100/100 & 2.95\% \\
+\texttt{loss\_1pct} & 100 & $20.39 \pm 9.44$ & 18.50 / 27.83 / 73.93 / 84.60 & 4.17 & 0 / 0 & 100/100 & 2.95\% \\
+\texttt{loss\_5pct} & 100 & $22.05 \pm 31.34$ & 17.36 / 23.19 / 237.22 / 242.14 & 3.98 & 2 / 0 & 100/100 & 2.95\% \\
+\textbf{Pause/Unpause} & 10 & $21.31 \pm 4.89$ & min 16.13 / med 20.18 / max 31.45 & --- & 0 / 0 & 10/10 & 25.89\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{B3: Multi-Gateway \& Distributed Redis DPoP}
+Evaluated on a \textbf{multi-replica, load-balanced, single-host Docker deployment} (Figure~\ref{fig:b3}, Table~\ref{tab:b3}), all $8$ scenarios passed: round-robin LB routing ($20/20$ \texttt{200 OK}), cross-replica DPoP replay rejection (GW1 \texttt{200}, GW2 \texttt{401}), \texttt{Last-Event-ID} reconnect replay ($2$ frames, \texttt{head\_seq=21108}), replica restart under load ($44/44$ \texttt{200 OK}, $2,737.36\text{ ms}$ recovery), broker outage fail-closed ($4/4$ \texttt{503}), Redis outage fail-closed ($10/10$ \texttt{503}), network partition isolation (GW2 $5/5$ \texttt{503}, GW1 $5/5$ \texttt{200}), and continuous LB revocation ($n=5$ trials, $18.75\text{ ms}$ mean convergence, $\text{SD}=1.49\text{ ms}$, 95\% CI $[16.90, 20.60]\text{ ms}$, $18.674\text{ ms}$ median, max skew $<5\text{ ms}$ bounded by $5\text{ ms}$ poll resolution, $0/5$ post-convergence stale accepts, clustered Clopper-Pearson $45.07\%$ 1-sided).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig10_b3_multi_gateway_deployment.png}
+  \caption{B3 multi-gateway deployment topology on a single-host Docker bridge.}
+  \label{fig:b3}
+\end{figure}
+
+\begin{table*}[t]
+\centering
+\caption{B3 Distributed Multi-Gateway \& Redis DPoP Results (Single-Host Docker Deployment).}
+\label{tab:b3}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}l l c X@{}}
+\toprule
+\textbf{Scenario} & \textbf{Observed Result} & \textbf{Audit $\Delta$} & \textbf{Fail-Closed / Convergence Metric} \\
+\midrule
+\textbf{S1: Valid DPoP via LB} & $20/20$ \texttt{200 OK} (GW1: 10, GW2: 10) & 20 & Synthetic JWKS \texttt{cnf.jkt} + ES256 DPoP verified \\
+\textbf{S2: Cross-Replica Replay} & GW1 \texttt{200}; GW2 \texttt{401}; LB \texttt{401} (\texttt{dpop\_proof\_replay}) & 1 & Shared Redis \texttt{SET EX NX} blocks cross-replica replay \\
+\textbf{S3: Duplicate \& OOO SETs} & Both revokes \texttt{seq=21108}; C \texttt{401}, D \texttt{200} & --- & \texttt{Last-Event-ID} replayed $2$ missed frames on reconnect \\
+\textbf{S4: GW2 Restart Under Load} & $44/44$ \texttt{200 OK} ($0$ non-\texttt{200} responses) & 44 & Restart-to-ready time: $2,737.36\text{ ms}$ \\
+\textbf{S5: Broker Restart} & $4/4$ \texttt{503 GATEWAY\_STATE\_STALE}; post-restart $4/4$ \texttt{200} & 0 (stale) & Recovery time: $5,475.73\text{ ms}$ \\
+\textbf{S6: Redis Outage} & $10/10$ \texttt{503 DPOP\_REPLAY\_STORE\_UNAVAILABLE} & 0 (outage) & \texttt{nginx} excludes \texttt{http\_503} from \texttt{proxy\_next\_upstream} \\
+\textbf{S7: GW2 Network Partition} & GW2 $5/5$ \texttt{503}; GW1 $5/5$ \texttt{200}; heal $4/4$ \texttt{200} & 0 (GW2) & Isolates partitioned replica; passive \texttt{nginx} routes $50\%$ to GW2 \\
+\textbf{S8: Continuous LB Revoke ($n=5$)} & $0/5$ post-conv. stale accepts; $0$ sibling disruptions & --- & Mean $18.75\text{ ms}$ (med $18.674\text{ ms}$, CI $[16.90, 20.60]$), skew $<5\text{ ms}$ \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Exp A \& Exp C Cross-Check}
+In \textbf{Exp A}, $7,703/8,212$ concurrent in-window calls were allowed prior to SSE convergence ($509$ in-window denials $= 6.20\%$), and \textbf{$0/6,400$} post-sync unauthorized acceptances occurred (clustered Clopper-Pearson 95\% one-sided upper bound \textbf{$0.0468\%$}, two-sided $0.0576\%$, $N_{\text{eff}} \le 6,400$---strictly a single-host, post-sync estimate). In \textbf{Exp C} ($32,000$ requests/mode), \texttt{sse\_local} achieved $2.10\times$ geometric mean throughput and $2.65\times$ RTT p50 speedup over uncached \texttt{rfc7662\_introspect}, while RTT p99 ($1.43\times$ geo-mean) showed overlapping 95\% CIs in $8/12$ configurations.
+
+\section{Security Analysis}
+Architecture 03's security posture rests on five code-verified invariants (\texttt{A1}--\texttt{A5}) and explicit prototype boundaries:
+\begin{itemize}
+  \item \textbf{\texttt{A1} (Signed Control-Plane Events):} \texttt{X-Broker-Subscriber-Key} and ES256 JWS SETs (\texttt{typ="secevent+jwt"}) with \texttt{SETReplayCache} prevent unauthorized subscription and frame forgery.
+  \item \textbf{\texttt{A2} (Monotonic Anti-Rollback \& Gap Recovery):} \texttt{\_advance\_last\_event\_id} prevents \texttt{Last-Event-ID} rollback, and \texttt{seq > head\_seq + 1} triggers \texttt{/snapshot} resync (subject to the \texttt{SERIAL} multi-tree visibility caveat \texttt{L15}).
+  \item \textbf{\texttt{A3} (Atomic Mint-vs-Revoke Serialization):} Root-row + parent-row \texttt{SELECT ... FOR UPDATE} rejects \texttt{REVOKED}/\texttt{EXPIRED} parents (\texttt{409 Conflict}), bounded to broker-registered delegations (\texttt{L13}).
+  \item \textbf{\texttt{A4} (Cross-Replica DPoP \& Downgrade Defense):} \texttt{verify\_dpop\_proof\_async} rejects \texttt{Bearer} tokens carrying \texttt{cnf.jkt} (\texttt{401 dpop\_downgrade\_detected}), and \texttt{RedisDPoPReplayCache} (\texttt{SET EX NX}) blocks cross-replica \texttt{jti} replay (subject to volatile single-node Redis $70\text{ s}$ restart window \& $128\text{M}$ OOM DoS \texttt{L16}).
+  \item \textbf{\texttt{A5} (Fail-Closed Leases):} Stale SSE state ($> 5000\text{ ms}$, \texttt{time.time\_ns()} wall-clock) and Redis unavailability trigger \texttt{HTTP 503} with zero upstream calls, propagated end-to-end by \texttt{nginx}.
+\end{itemize}
+
+\section{Discussion \& Deployment Implications}
+\label{sec:discussion}
+\textbf{Trade-Offs vs.\ Alternative Baselines:} Architecture 03 eliminates the \texttt{RFC 7662} TTL-vs-staleness coupling in steady state for $\sim 13\text{--}14\text{ MiB}$ extra gateway RAM, accepting a $[0, 5000\text{ ms}]$ silent-partition grace window and \texttt{503} availability loss thereafter. Compared to \textbf{short-lived JWTs} ($5\text{--}60\text{ s}$ \texttt{exp}~\cite{rfc9700}), pushed revocations achieve $16.5\text{--}38.0\text{ ms}$ convergence without forcing frequent IdP token-exchange round-trips across multi-hop chains. Compared to a \textbf{shared Redis \texttt{jti} blocklist}, local \texttt{RevocationFilterCache} avoids adding a synchronous network hop for non-DPoP traffic and isolates \texttt{sse\_local} from Redis outages---though when \texttt{REQUIRE\_DPOP=true} already places Redis on the hot path (B3), consolidating replay and revocation state in HA Redis is a viable alternative. Finally, \texttt{RFC 8935}/\texttt{8936}~\cite{rfc8935,rfc8936} push/poll can replace custom SSE in multi-domain deployments.
+
+\textbf{Comparison with Liu et al.~\cite{liu26} and Zhu \& Wang~\cite{zhu26}:} Like Liu et al.'s \texttt{C0--C5} outcome contract, our results separate broker commit (\texttt{200 ACK}) from gateway enforcement convergence. Where strict async quiescence of long-running tools is required, Architecture 03's admission fencing should be paired with provider-frontier quiescence protocols~\cite{zhu26}.
+
+\textbf{Production Hardening:} Multi-AZ deployment requires mTLS (SPIFFE/SPIRE~\cite{spiffe}) for internal channels, Redis Sentinel/Cluster with per-\texttt{jkt} rate limits, active \texttt{/health/ready} LB draining, commit-order \texttt{seq} / transactional outbox, \texttt{time.monotonic\_ns()} staleness checks, expiration-ordered \texttt{RevocationFilterCache} fail-closed eviction, and mandatory signed JWT \texttt{delegation\_id}/\texttt{ancestors} claims.
+
+\section{Limitations \& Threats to Validity}
+Table~\ref{tab:limitations} catalogs all $16$ limitations (\texttt{L1}--\texttt{L16}). High-severity boundaries include \texttt{L1} (synthetic JWKS \texttt{cnf.jkt} in B1/B3; real Keycloak DPoP issuance not demonstrated; B1 mixed-issuer confound), \texttt{L2} (single-host Docker topology), \texttt{L3} (unmediated external MCP servers), \texttt{L4} (admission-time only; in-flight calls not cancelled), \texttt{L5} (plaintext internal HTTP), \texttt{L13} (unmediated IdP minting \& \texttt{X-Delegation-Id} fallback), \texttt{L14} (\texttt{RevocationFilterCache} \texttt{set.pop()} overflow above $100\text{k}$ entries), and \texttt{L15} (\texttt{SERIAL} multi-tree \texttt{seq} visibility \& commit-vs-publish split).
+
+\begin{table*}[t]
+\centering
+\caption{Limitations \& Threats to Validity Register (\texttt{L1}--\texttt{L16}).}
+\label{tab:limitations}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}c l X c X@{}}
+\toprule
+\textbf{ID} & \textbf{Category} & \textbf{Limitation / Threat to Validity} & \textbf{Sev.} & \textbf{Primary Impact on Claims} \\
+\midrule
+\textbf{L1} & IdP / Crypto & Synthetic JWKS \texttt{cnf.jkt} in B1/B3; Keycloak omitted \texttt{cnf.jkt}; B1 mixed issuers. & High & Real Keycloak DPoP not demonstrated; B1 RPS confounded by issuer differences. \\
+\textbf{L2} & Infra & Single-host Docker topology on Windows 11 / WSL2. & High & Multi-host, multi-AZ, WAN skew, and cross-DC DB lag not tested. \\
+\textbf{L3} & Boundary & Unmediated external MCP servers accept JWTs until \texttt{exp}. & High & Guarantees hold strictly within \texttt{mcp-gateway} + \texttt{X-Gateway-Secret}. \\
+\textbf{L4} & Execution & Admission-time only; in-flight upstream calls not cancelled. & High & Asynchronous tool calls past admission continue until completion. \\
+\textbf{L5} & Transport & Plaintext internal HTTP \& static secrets on Docker bridge. & High & Production multi-host requires mTLS / SPIFFE-SPIRE. \\
+\textbf{L6} & Standards & Experimental \texttt{RFC 8417} SET/SSE adapter, not \texttt{RFC 8935/8936} SSF. & Med & Must not claim full external SSF federation compliance. \\
+\textbf{L7} & State & Process-local \texttt{SETReplayCache} \& \texttt{RevocationFilterCache} ($100\text{k}$). & Med & Per-replica memory ($\sim 59.4\text{--}60.1\text{ MiB}$) and local eviction bounds. \\
+\textbf{L8} & Consistency & $[0, 5000\text{ ms}]$ grace window; \texttt{time.time\_ns()} wall-clock check. & Med & Bounded-staleness fail-closed semantics; sensitive to NTP jumps. \\
+\textbf{L9} & Fault Inj. & B2 \texttt{pause/unpause} preserved \texttt{ESTAB} socket. & Med & Validates \texttt{503} recovery; reconnect shown in B3 S3 \& unit tests. \\
+\textbf{L10} & Scale & B4 $K \le 500$ uniform RR, cross-rep coupling, \texttt{conc.=1} B1. & Med & Skewed Zipfian loads and $10\text{k}+$ tokens unmeasured. \\
+\textbf{L11} & Precision & Exp A post-sync $0.0468\%$ bound; B3 S8 $<5\text{ ms}$ poll skew. & Low-M & Prevents overclaiming $0\%$ in-window leakage or sub-ms skew. \\
+\textbf{L12} & Hygiene & Superseded Stage 9 runs; mocked \texttt{\_FakePool} SQL unit tests. & Low & Manuscript cites Stage 10.1 B1--B4 as authoritative. \\
+\textbf{L13} & Lineage & Unmediated IdP minting \& \texttt{X-Delegation-Id} fallback. & High & Descendant pruning requires signed JWT \texttt{delegation\_id}/\texttt{ancestors}. \\
+\textbf{L14} & Cache & \texttt{set.pop()} overflow above $100\text{k}$ entries \& $O(N)$ prune. & High & Silent un-revocation possible above $100\text{k}$ entries. \\
+\textbf{L15} & Concurrency & \texttt{SERIAL} multi-tree \texttt{seq} visibility \& commit-vs-publish split. & High & Requires commit-order sequencing / outbox for multi-tree concurrency. \\
+\textbf{L16} & HA/Routing & Volatile single-node Redis ($70\text{ s}$ / $128\text{M}$ OOM); passive \texttt{nginx}. & Med & Production HA requires Redis Sentinel/Cluster \& active \texttt{/health/ready}. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\section{Conclusion \& Future Work}
+We presented Architecture 03, a lineage-indexed revocation broker and fail-closed MCP gateway for delegated AI agents. By combining PostgreSQL \texttt{FOR UPDATE} subtree serialization with ES256-signed \texttt{RFC 8417} SETs over authenticated SSE and shared Redis DPoP replay protection, Architecture 03 achieves sub-millisecond gateway-local overhead ($0.18\text{--}0.20\text{ ms}$ p50 in E4; $+0.336\text{ ms}$ for DPoP in B1), $18.674\text{ ms}$ median cross-replica convergence in single-host B3, and zero post-convergence stale accepts in the tested SSE workloads ($0/9$ in E4, $0/800$ \texttt{tc netem} in B2, $0/6,400$ post-sync in Exp A---paired with $7,703/8,212$ pre-convergence in-window accepts and a $5000\text{ ms}$ silent-partition grace window)---eliminating the $48.3\%$ throughput collapse ($1000\text{ ms}$ TTL) and $547$ cumulative stale accepts ($5000\text{ ms}$ TTL) observed under \texttt{RFC 7662} caching at $K=500$. Future work will remediate \texttt{L13}--\texttt{L16}, integrate a live DPoP-issuing IdP, evaluate multi-AZ Kubernetes deployments with mTLS and $K \ge 10,000$ Zipfian workloads, and add asynchronous in-flight tool cancellation.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\appendix
+\section{Experimental Configurations \& Sample Sizes}
+\label{app:configs}
+Tables~\ref{tab:configs} and~\ref{tab:samples} summarize the deployment topologies, token issuers, sample sizes, and statistical estimators across all evaluations.
+
+\begin{table*}[t]
+\centering
+\caption{Experimental Configurations \& Environment Matrix.}
+\label{tab:configs}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}l l l X l@{}}
+\toprule
+\textbf{Exp.} & \textbf{Topology} & \textbf{Token Issuer} & \textbf{Enforcement / Fault Mechanism} & \textbf{Timing Basis} \\
+\midrule
+\textbf{E4/B4} & Single-host Docker, 1 GW & Keycloak 26.2 ($K \in \{1, 50, 500\}$) & 4 modes (\texttt{sse\_local}, \texttt{rfc7662*}) + branch revokes & \texttt{perf\_counter\_ns}; Docker stats \\
+\textbf{B1} & Single-host Docker, 1 GW & Keycloak (base/SET); Synth. JWKS (DPoP) & \texttt{REQUIRE\_DPOP} $\times$ \texttt{REQUIRE\_SIGNED\_SET}; \texttt{conc.=1} & \texttt{perf\_counter\_ns} (\texttt{X-Gateway-Overhead-Ns}) \\
+\textbf{B2} & Single-host Docker + \texttt{netem} & Keycloak 26.2 & \texttt{sse\_local}, \texttt{tc netem} on \texttt{:8001}, \texttt{pause/unpause} & \texttt{perf\_counter\_ns}; \texttt{ss -ti} retrans \\
+\textbf{B3} & Single-host Docker, \texttt{nginx}, 2 GW, Redis & Synthetic JWKS (\texttt{cnf.jkt}) & \texttt{REQUIRE\_DPOP=true}, \texttt{SIGNED\_SET=true}, 8 scenarios & \texttt{perf\_counter\_ns}; $5\text{ ms}$ poll \\
+\textbf{Exp A} & Single-host Docker, 1 GW & Keycloak 26.2 & Concurrent mint + revoke + call stress (12 cells) & Monotonic timestamps; post-sync audit \\
+\textbf{Exp C} & Single-host Docker, 1 GW & Keycloak 26.2 & \texttt{sse\_local} vs.\ \texttt{rfc7662\_introspect} (12 configs) & \texttt{perf\_counter\_ns}; geo-mean ratios \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Experiment Sample Sizes \& Statistical Scope.}
+\label{tab:samples}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}l c c c X@{}}
+\toprule
+\textbf{Experiment} & \textbf{Measured ($N$)} & \textbf{Reps / Trials ($n$)} & \textbf{$df$ / Crit.} & \textbf{Statistical Estimators Applied} \\
+\midrule
+\textbf{E4/B4 (Perf)} & $18,000$ ($1,500$/cell) & $n=3$ reps/cell & $df=2$, $4.3027$ & Rep mean/SD/95\% Student-$t$ CI; pooled RTT/GW p50/p95/p99 \\
+\textbf{E4/B4 (Rev)} & $36$ rev trials & $n=3$ trials/cell & $df=2$, $4.3027$ & Vis delay mean/med/max + $[\min,\max]$; CP ($0/9$ SSE, clustered) \\
+\textbf{B1 (Crypto)} & $4,000$ ($1,000$/mode) & $n=5$ reps ($200$ revs) & $df=4$, $2.7764$ & Rep RPS/p50 mean $\pm$ 95\% CI; pooled RTT/GW/Prop p50/p95/p99 \\
+\textbf{B2 (Netem)} & $810$ rev trials & $100$/cond + $10$ recov. & $df=9$, $2.2622$ & Per-cond $2.95\%$ ($N=100$) \& $25.89\%$ ($N=10$) CP bounds (clustered) \\
+\textbf{B3 (Multi-GW)} & $8$ scenarios ($87+$ req) & S8: $n=5$ rev trials & $df=4$, $2.7764$ & S8 conv. mean/SD/95\% CI; CP ($0/5$, clustered) \\
+\textbf{Exp A (Race)} & $8,212$ in-window & $6,400$ post-sync & $N_{\text{eff}} \le 6,400$ & CP 1-sided/2-sided 95\% upper bound ($0.0468\%$ / $0.0576\%$, clustered) \\
+\textbf{Exp C (Rebench)} & $64,000$ ($32\text{k}$/mode) & $60$ reps/mode & $df=4$, $2.7764$ & Cross-config geo-mean ratios ($2.10\times$ RPS, $2.65\times$ p50, $1.43\times$ p99) \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\end{document}

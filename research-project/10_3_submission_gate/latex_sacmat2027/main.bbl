@@ -1,0 +1,612 @@
+%%% -*-BibTeX-*-
+%%% Do NOT edit. File created by BibTeX with style
+%%% ACM-Reference-Format-Journals [18-Jan-2012].
+
+\begin{thebibliography}{42}
+
+%%% ====================================================================
+%%% NOTE TO THE USER: you can override these defaults by providing
+%%% customized versions of any of these macros before the \bibliography
+%%% command.  Each of them MUST provide its own final punctuation,
+%%% except for \shownote{} and \showURL{}.  The latter does
+%%% not use final punctuation, in order to avoid confusing it with
+%%% the Web address.
+%%%
+%%% To suppress output of a particular field, define its macro to expand
+%%% to an empty string, or better, \unskip, like this:
+%%%
+%%% \newcommand{\showURL}[1]{\unskip}   % LaTeX syntax
+%%%
+%%% \def \showURL #1{\unskip}           % plain TeX syntax
+%%%
+%%% ====================================================================
+
+\ifx \showCODEN    \undefined \def \showCODEN     #1{\unskip}     \fi
+\ifx \showISBNx    \undefined \def \showISBNx     #1{\unskip}     \fi
+\ifx \showISBNxiii \undefined \def \showISBNxiii  #1{\unskip}     \fi
+\ifx \showISSN     \undefined \def \showISSN      #1{\unskip}     \fi
+\ifx \showLCCN     \undefined \def \showLCCN      #1{\unskip}     \fi
+\ifx \shownote     \undefined \def \shownote      #1{#1}          \fi
+\ifx \showarticletitle \undefined \def \showarticletitle #1{#1}   \fi
+\ifx \showURL      \undefined \def \showURL       {\relax}        \fi
+% The following commands are used for tagged output and should be
+% invisible to TeX
+\providecommand\bibfield[2]{#2}
+\providecommand\bibinfo[2]{#2}
+\providecommand\natexlab[1]{#1}
+\providecommand\showeprint[2][]{arXiv:#2}
+\makeatletter
+\@ifundefined{NAT@parse@date}{}{\let\NAT@parse@date@orig\NAT@parse@date}
+\@ifundefined{NAT@parse@date}{}{\def\NAT@parse@date#1#2#3#4#5#6@@{\NAT@parse@date@orig#1#2#3#4#5#6@@\def\NAT@tempyear{0000}\def\NAT@tempexlab{{?}}\ifx\NAT@year\NAT@tempyear\ifx\NAT@exlab\NAT@tempexlab\def\NAT@date{[n.\,d.]}\else\edef\NAT@date{[n.\,d.]\NAT@exlab}\fi\fi}}
+\makeatother
+
+\bibitem[Backman et~al\mbox{.}(2020a)]%
+        {rfc8936}
+\bibfield{author}{\bibinfo{person}{A. Backman}, \bibinfo{person}{M. Jones},
+  \bibinfo{person}{M. Scurtescu}, \bibinfo{person}{M. Ansari}, {and}
+  \bibinfo{person}{A. Nadalin}.} \bibinfo{year}{2020}\natexlab{a}.
+\newblock \bibinfo{title}{Poll-Based Security Event Token ({SET}) Delivery
+  Using {HTTP}}.
+\newblock \bibinfo{howpublished}{IETF RFC 8936}.
+\newblock
+\urldef\tempurl%
+\url{https://www.rfc-editor.org/rfc/rfc8936}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Backman et~al\mbox{.}(2020b)]%
+        {rfc8935}
+\bibfield{author}{\bibinfo{person}{A. Backman}, \bibinfo{person}{M. Jones},
+  \bibinfo{person}{M. Scurtescu}, \bibinfo{person}{M. Ansari}, {and}
+  \bibinfo{person}{A. Nadalin}.} \bibinfo{year}{2020}\natexlab{b}.
+\newblock \bibinfo{title}{Push-Based Security Event Token ({SET}) Delivery
+  Using {HTTP}}.
+\newblock \bibinfo{howpublished}{IETF RFC 8935}.
+\newblock
+\urldef\tempurl%
+\url{https://www.rfc-editor.org/rfc/rfc8935}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Berenson et~al\mbox{.}(1995)]%
+        {berenson95}
+\bibfield{author}{\bibinfo{person}{H. Berenson}, \bibinfo{person}{P.
+  Bernstein}, \bibinfo{person}{J. Gray}, \bibinfo{person}{J. Melton},
+  \bibinfo{person}{E. O'Neil}, {and} \bibinfo{person}{P. O'Neil}.}
+  \bibinfo{year}{1995}\natexlab{}.
+\newblock \showarticletitle{A critique of {ANSI SQL} isolation levels}. In
+  \bibinfo{booktitle}{\emph{Proc. ACM SIGMOD}}. \bibinfo{pages}{1--10}.
+\newblock
+
+
+\bibitem[Birgisson et~al\mbox{.}(2014)]%
+        {birgisson14}
+\bibfield{author}{\bibinfo{person}{A. Birgisson}, \bibinfo{person}{J.~G.
+  Politz}, \bibinfo{person}{{\'U}. Erlingsson}, \bibinfo{person}{A. Taly},
+  \bibinfo{person}{M. Vrable}, {and} \bibinfo{person}{M. Lentczner}.}
+  \bibinfo{year}{2014}\natexlab{}.
+\newblock \showarticletitle{Macaroons: Cookies with Contextual Caveats for
+  Decentralized Authorization in the Cloud}. In \bibinfo{booktitle}{\emph{Proc.
+  Network and Distributed System Security Symposium (NDSS)}}.
+  \bibinfo{address}{San Diego, CA, USA}.
+\newblock
+\urldef\tempurl%
+\url{https://www.ndss-symposium.org/ndss2014/macaroons-cookies-contextual-caveats-decentralized-authorization-cloud/}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Breslau et~al\mbox{.}(1999)]%
+        {breslau99}
+\bibfield{author}{\bibinfo{person}{L. Breslau}, \bibinfo{person}{P. Cao},
+  \bibinfo{person}{L. Fan}, \bibinfo{person}{G. Phillips}, {and}
+  \bibinfo{person}{S. Shenker}.} \bibinfo{year}{1999}\natexlab{}.
+\newblock \showarticletitle{Web caching and {Zipf}-like distributions: evidence
+  and implications}. In \bibinfo{booktitle}{\emph{Proc. IEEE INFOCOM}}.
+  \bibinfo{pages}{126--134}.
+\newblock
+
+
+\bibitem[Cappalli and Tulshibagwale(2025)]%
+        {caep10}
+\bibfield{author}{\bibinfo{person}{D. Cappalli} {and} \bibinfo{person}{A.
+  Tulshibagwale}.} \bibinfo{year}{2025}\natexlab{}.
+\newblock \bibinfo{title}{{OpenID} Continuous Access Evaluation Profile
+  ({CAEP}) 1.0}.
+\newblock \bibinfo{howpublished}{OpenID Foundation Final Specification}.
+\newblock
+\urldef\tempurl%
+\url{https://openid.net/specs/openid-caep-1_0-final.html}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Clopper and Pearson(1934)]%
+        {clopper34}
+\bibfield{author}{\bibinfo{person}{C.~J. Clopper} {and} \bibinfo{person}{E.~S.
+  Pearson}.} \bibinfo{year}{1934}\natexlab{}.
+\newblock \showarticletitle{The use of confidence or fiducial limits
+  illustrated in the case of the binomial}.
+\newblock \bibinfo{journal}{\emph{Biometrika}} \bibinfo{volume}{26},
+  \bibinfo{number}{4} (\bibinfo{year}{1934}), \bibinfo{pages}{404--413}.
+\newblock
+
+
+\bibitem[{CNCF}(2022)]%
+        {spiffe}
+\bibfield{author}{\bibinfo{person}{{CNCF}}.} \bibinfo{year}{2022}\natexlab{}.
+\newblock \bibinfo{title}{{SPIFFE} and {SPIRE}: Secure Production Identity
+  Framework for Everyone}.
+\newblock
+\urldef\tempurl%
+\url{https://spiffe.io/}
+\showURL{%
+\tempurl}
+
+
+\bibitem[{CNCF / Styra}(2025)]%
+        {opa_envoy}
+\bibfield{author}{\bibinfo{person}{{CNCF / Styra}}.}
+  \bibinfo{year}{2025}\natexlab{}.
+\newblock \bibinfo{title}{Envoy External Authorization (\texttt{ext\_authz})
+  and Open Policy Agent ({OPA})}.
+\newblock
+\urldef\tempurl%
+\url{https://www.openpolicyagent.org/docs/latest/envoy-introduction/}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Deochake et~al\mbox{.}(2025)]%
+        {deochake25}
+\bibfield{author}{\bibinfo{person}{S. Deochake}, \bibinfo{person}{R. Murphy},
+  {and} \bibinfo{person}{J. Gearheart}.} \bibinfo{year}{2025}\natexlab{}.
+\newblock \showarticletitle{A Multi-Cloud Framework for Zero-Trust Workload
+  Authentication}. In \bibinfo{booktitle}{\emph{Proc. Cyber Security
+  Experimentation and Test Workshop (CSET) at ACSAC}}.
+\newblock
+\urldef\tempurl%
+\url{https://arxiv.org/abs/2510.16067}
+\showURL{%
+\tempurl}
+\newblock
+\shownote{arXiv:2510.16067}.
+
+
+\bibitem[{Eclipse Foundation / Clever Cloud}(2024)]%
+        {biscuit}
+\bibfield{author}{\bibinfo{person}{{Eclipse Foundation / Clever Cloud}}.}
+  \bibinfo{year}{2024}\natexlab{}.
+\newblock \bibinfo{title}{Eclipse {Biscuit}: Decentralized Authorization Tokens
+  with Attenuation and Revocation}.
+\newblock
+\urldef\tempurl%
+\url{https://www.biscuitsec.org/}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Fett et~al\mbox{.}(2023)]%
+        {rfc9449}
+\bibfield{author}{\bibinfo{person}{D. Fett}, \bibinfo{person}{B. Campbell},
+  \bibinfo{person}{J. Bradley}, \bibinfo{person}{T. Lodderstedt},
+  \bibinfo{person}{M. Jones}, {and} \bibinfo{person}{D. Waite}.}
+  \bibinfo{year}{2023}\natexlab{}.
+\newblock \bibinfo{title}{{OAuth} 2.0 Demonstrating Proof of Possession
+  ({DPoP})}.
+\newblock \bibinfo{howpublished}{IETF RFC 9449}.
+\newblock
+\urldef\tempurl%
+\url{https://www.rfc-editor.org/rfc/rfc9449}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Fett et~al\mbox{.}(2016)]%
+        {fett16}
+\bibfield{author}{\bibinfo{person}{D. Fett}, \bibinfo{person}{R. K{\"u}sters},
+  {and} \bibinfo{person}{G. Schmitz}.} \bibinfo{year}{2016}\natexlab{}.
+\newblock \showarticletitle{A Comprehensive Formal Security Analysis of {OAuth}
+  2.0}. In \bibinfo{booktitle}{\emph{Proc. ACM SIGSAC Conference on Computer
+  and Communications Security (CCS)}}. \bibinfo{address}{Vienna, Austria},
+  \bibinfo{pages}{1204--1215}.
+\newblock
+\urldef\tempurl%
+\url{https://arxiv.org/abs/1601.01229}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Goswami(2025)]%
+        {goswami25}
+\bibfield{author}{\bibinfo{person}{A. Goswami}.}
+  \bibinfo{year}{2025}\natexlab{}.
+\newblock \bibinfo{title}{Agentic {JWT}: A Secure Delegation Protocol for
+  Autonomous {AI} Agents}.
+\newblock \bibinfo{howpublished}{arXiv preprint arXiv:2509.13597}.
+\newblock
+\urldef\tempurl%
+\url{https://arxiv.org/abs/2509.13597}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Gray and Cheriton(1989)]%
+        {gray89}
+\bibfield{author}{\bibinfo{person}{C.~G. Gray} {and} \bibinfo{person}{D.~R.
+  Cheriton}.} \bibinfo{year}{1989}\natexlab{}.
+\newblock \showarticletitle{Leases: An efficient fault-tolerant mechanism for
+  distributed file cache consistency}. In \bibinfo{booktitle}{\emph{Proc. ACM
+  SOSP}}. \bibinfo{pages}{202--210}.
+\newblock
+
+
+\bibitem[Hardt(2012)]%
+        {rfc6749}
+\bibfield{author}{\bibinfo{person}{D. Hardt}.} \bibinfo{year}{2012}\natexlab{}.
+\newblock \bibinfo{title}{The {OAuth} 2.0 Authorization Framework}.
+\newblock \bibinfo{howpublished}{IETF RFC 6749}.
+\newblock
+\urldef\tempurl%
+\url{https://www.rfc-editor.org/rfc/rfc6749}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Hemminger(2005)]%
+        {hemminger05}
+\bibfield{author}{\bibinfo{person}{S. Hemminger}.}
+  \bibinfo{year}{2005}\natexlab{}.
+\newblock \showarticletitle{Network emulation with {NetEm}}. In
+  \bibinfo{booktitle}{\emph{Proc. Linux Conf. Au.}}
+\newblock
+
+
+\bibitem[Hunt et~al\mbox{.}(2018)]%
+        {rfc8417}
+\bibfield{author}{\bibinfo{person}{P. Hunt}, \bibinfo{person}{M. Jones},
+  \bibinfo{person}{W. Denniss}, {and} \bibinfo{person}{M. Ansari}.}
+  \bibinfo{year}{2018}\natexlab{}.
+\newblock \bibinfo{title}{Security Event Token ({SET})}.
+\newblock \bibinfo{howpublished}{IETF RFC 8417}.
+\newblock
+\urldef\tempurl%
+\url{https://www.rfc-editor.org/rfc/rfc8417}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Jones et~al\mbox{.}(2015)]%
+        {rfc7519}
+\bibfield{author}{\bibinfo{person}{M. Jones}, \bibinfo{person}{J. Bradley},
+  {and} \bibinfo{person}{N. Sakimura}.} \bibinfo{year}{2015}\natexlab{}.
+\newblock \bibinfo{title}{{JSON} Web Token ({JWT})}.
+\newblock \bibinfo{howpublished}{IETF RFC 7519}.
+\newblock
+\urldef\tempurl%
+\url{https://www.rfc-editor.org/rfc/rfc7519}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Jones et~al\mbox{.}(2020)]%
+        {rfc8693}
+\bibfield{author}{\bibinfo{person}{M. Jones}, \bibinfo{person}{A. Nadalin},
+  \bibinfo{person}{B. Campbell}, \bibinfo{person}{J. Bradley}, {and}
+  \bibinfo{person}{C. Mortimore}.} \bibinfo{year}{2020}\natexlab{}.
+\newblock \bibinfo{title}{{OAuth} 2.0 Token Exchange}.
+\newblock \bibinfo{howpublished}{IETF RFC 8693}.
+\newblock
+\urldef\tempurl%
+\url{https://www.rfc-editor.org/rfc/rfc8693}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Jones and Sakimura(2015)]%
+        {rfc7638}
+\bibfield{author}{\bibinfo{person}{M. Jones} {and} \bibinfo{person}{N.
+  Sakimura}.} \bibinfo{year}{2015}\natexlab{}.
+\newblock \bibinfo{title}{{JSON} Web Key ({JWK}) Thumbprint}.
+\newblock \bibinfo{howpublished}{IETF RFC 7638}.
+\newblock
+\urldef\tempurl%
+\url{https://www.rfc-editor.org/rfc/rfc7638}
+\showURL{%
+\tempurl}
+
+
+\bibitem[{Keycloak Contributors}(2025)]%
+        {keycloak}
+\bibfield{author}{\bibinfo{person}{{Keycloak Contributors}}.}
+  \bibinfo{year}{2025}\natexlab{}.
+\newblock \bibinfo{title}{Keycloak Open Source Identity and Access Management
+  (v26.2)}.
+\newblock \bibinfo{howpublished}{CNCF}.
+\newblock
+\urldef\tempurl%
+\url{https://www.keycloak.org/}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Larisch et~al\mbox{.}(2017)]%
+        {larisch17}
+\bibfield{author}{\bibinfo{person}{J. Larisch}, \bibinfo{person}{D. Choffnes},
+  \bibinfo{person}{D. Levin}, \bibinfo{person}{B.~M. Maggs},
+  \bibinfo{person}{A. Mislove}, {and} \bibinfo{person}{C. Wilson}.}
+  \bibinfo{year}{2017}\natexlab{}.
+\newblock \showarticletitle{{CRLite}: A scalable system for pushing all {TLS}
+  revocations to all browsers}. In \bibinfo{booktitle}{\emph{Proc. IEEE S\&P}}.
+  \bibinfo{pages}{539--556}.
+\newblock
+
+
+\bibitem[Lipcsey-Magyar et~al\mbox{.}(2026)]%
+        {lipcsey26}
+\bibfield{author}{\bibinfo{person}{M.~P. Lipcsey-Magyar},
+  \bibinfo{person}{A.~{\'A}. Madar{\'a}sz}, {and} \bibinfo{person}{A. Pekar}.}
+  \bibinfo{year}{2026}\natexlab{}.
+\newblock \showarticletitle{Beyond {JA4+}: Flow Statistics vs. {TLS}
+  Fingerprinting for Encrypted Malware Detection}.
+\newblock \bibinfo{journal}{\emph{Infocommunications Journal}}
+  \bibinfo{volume}{18}, \bibinfo{number}{1} (\bibinfo{year}{2026}),
+  \bibinfo{pages}{27--42}.
+\newblock
+\href{https://doi.org/10.36244/ICJ.2026.1.4}{doi:\nolinkurl{10.36244/ICJ.2026.1.4}}
+
+
+\bibitem[Liu et~al\mbox{.}(2026)]%
+        {liu26}
+\bibfield{author}{\bibinfo{person}{L. Liu}, \bibinfo{person}{H. Yu}, {and}
+  \bibinfo{person}{D. Zhang}.} \bibinfo{year}{2026}\natexlab{}.
+\newblock \bibinfo{title}{Revocation Is Not Complete at Receipt: An Executable
+  Outcome Contract for Distributed Agent-Tool Gateways}.
+\newblock \bibinfo{howpublished}{arXiv preprint arXiv:2610.15991 (DAI '26)}.
+\newblock
+\urldef\tempurl%
+\url{https://arxiv.org/abs/2610.15991}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Lodderstedt et~al\mbox{.}(2025)]%
+        {rfc9700}
+\bibfield{author}{\bibinfo{person}{T. Lodderstedt}, \bibinfo{person}{J.
+  Bradley}, \bibinfo{person}{A. Labunets}, {and} \bibinfo{person}{D. Fett}.}
+  \bibinfo{year}{2025}\natexlab{}.
+\newblock \bibinfo{title}{Best Current Practice for {OAuth} 2.0 Security}.
+\newblock \bibinfo{howpublished}{IETF RFC 9700 (BCP 240)}.
+\newblock
+\urldef\tempurl%
+\url{https://www.rfc-editor.org/rfc/rfc9700}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Lodderstedt et~al\mbox{.}(2013)]%
+        {rfc7009}
+\bibfield{author}{\bibinfo{person}{T. Lodderstedt}, \bibinfo{person}{S.
+  Dronia}, {and} \bibinfo{person}{M. Scurtescu}.}
+  \bibinfo{year}{2013}\natexlab{}.
+\newblock \bibinfo{title}{{OAuth} 2.0 Token Revocation}.
+\newblock \bibinfo{howpublished}{IETF RFC 7009}.
+\newblock
+\urldef\tempurl%
+\url{https://www.rfc-editor.org/rfc/rfc7009}
+\showURL{%
+\tempurl}
+
+
+\bibitem[{Microsoft}(2025)]%
+        {entra_cae}
+\bibfield{author}{\bibinfo{person}{{Microsoft}}.}
+  \bibinfo{year}{2025}\natexlab{}.
+\newblock \bibinfo{title}{Continuous Access Evaluation for Workload Identities
+  in {Microsoft Entra ID}}.
+\newblock \bibinfo{howpublished}{Microsoft Learn}.
+\newblock
+\urldef\tempurl%
+\url{https://learn.microsoft.com/entra/identity/conditional-access/concept-continuous-access-evaluation-workload-identities}
+\showURL{%
+\tempurl}
+
+
+\bibitem[{Model Context Protocol Contributors}(2025)]%
+        {mcp_auth}
+\bibfield{author}{\bibinfo{person}{{Model Context Protocol Contributors}}.}
+  \bibinfo{year}{2025}\natexlab{}.
+\newblock \bibinfo{title}{Model Context Protocol ({MCP}) Specification:
+  Authorization}.
+\newblock \bibinfo{howpublished}{Protocol Specification (rev. 2025-11-25)}.
+\newblock
+\urldef\tempurl%
+\url{https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Nandakumar and Jennings(2026)]%
+        {id_nandakumar}
+\bibfield{author}{\bibinfo{person}{S. Nandakumar} {and} \bibinfo{person}{C.
+  Jennings}.} \bibinfo{year}{2026}\natexlab{}.
+\newblock \bibinfo{title}{Security Events for Revocation of Agent Delegations}.
+\newblock \bibinfo{howpublished}{IETF Internet-Draft
+  draft-nandakumar-oauth-delegation-revocation-01 (Work in progress)}.
+\newblock
+\urldef\tempurl%
+\url{https://datatracker.ietf.org/doc/draft-nandakumar-oauth-delegation-revocation/}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Pang et~al\mbox{.}(2019)]%
+        {pang19}
+\bibfield{author}{\bibinfo{person}{R. Pang} {et~al\mbox{.}}}
+  \bibinfo{year}{2019}\natexlab{}.
+\newblock \showarticletitle{Zanzibar: {Google}'s consistent, global
+  authorization system}. In \bibinfo{booktitle}{\emph{Proc. USENIX ATC}}.
+  \bibinfo{pages}{33--46}.
+\newblock
+
+
+\bibitem[Reece(2026)]%
+        {id_reece}
+\bibfield{author}{\bibinfo{person}{M. Reece}.} \bibinfo{year}{2026}\natexlab{}.
+\newblock \bibinfo{title}{Cross-Organizational Delegation for Workload and
+  Agent Identity: Problem Statement and Requirements}.
+\newblock \bibinfo{howpublished}{IETF WIMSE WG Internet-Draft
+  draft-reece-wimse-cross-org-delegation-02 (Work in progress)}.
+\newblock
+\urldef\tempurl%
+\url{https://datatracker.ietf.org/doc/draft-reece-wimse-cross-org-delegation/}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Richer(2015)]%
+        {rfc7662}
+\bibfield{author}{\bibinfo{person}{J. Richer}.}
+  \bibinfo{year}{2015}\natexlab{}.
+\newblock \bibinfo{title}{{OAuth} 2.0 Token Introspection}.
+\newblock \bibinfo{howpublished}{IETF RFC 7662}.
+\newblock
+\urldef\tempurl%
+\url{https://www.rfc-editor.org/rfc/rfc7662}
+\showURL{%
+\tempurl}
+
+
+\bibitem[South et~al\mbox{.}(2025)]%
+        {south25}
+\bibfield{author}{\bibinfo{person}{T. South}, \bibinfo{person}{S. Marro},
+  \bibinfo{person}{T. Hardjono}, \bibinfo{person}{R. Mahari},
+  \bibinfo{person}{C.~D. Whitney}, \bibinfo{person}{D. Greenwood},
+  \bibinfo{person}{A. Chan}, {and} \bibinfo{person}{A. Pentland}.}
+  \bibinfo{year}{2025}\natexlab{}.
+\newblock \bibinfo{title}{Authenticated Delegation and Authorized {AI} Agents}.
+\newblock \bibinfo{howpublished}{arXiv preprint arXiv:2501.09674}.
+\newblock
+\urldef\tempurl%
+\url{https://arxiv.org/abs/2501.09674}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Srinivasan and Paramadilok(2026)]%
+        {srinivasan26}
+\bibfield{author}{\bibinfo{person}{A. Srinivasan} {and} \bibinfo{person}{J.
+  Paramadilok}.} \bibinfo{year}{2026}\natexlab{}.
+\newblock \bibinfo{title}{{CUSTOS}: Toward Forensic-Ready Zero Trust at the
+  Capture--Containment Boundary}.
+\newblock \bibinfo{howpublished}{arXiv preprint arXiv:2608.17068}.
+\newblock
+\urldef\tempurl%
+\url{https://arxiv.org/abs/2608.17068}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Tabiban et~al\mbox{.}(2022)]%
+        {tabiban22}
+\bibfield{author}{\bibinfo{person}{A. Tabiban}, \bibinfo{person}{H. Zhao},
+  \bibinfo{person}{Y. Jarraya}, \bibinfo{person}{M. Pourzandi},
+  \bibinfo{person}{M. Zhang}, {and} \bibinfo{person}{L. Wang}.}
+  \bibinfo{year}{2022}\natexlab{}.
+\newblock \showarticletitle{{ProvTalk}: Towards Interpretable Multi-level
+  Provenance Analysis in Networking Functions Virtualization ({NFV})}. In
+  \bibinfo{booktitle}{\emph{Proc. Network and Distributed System Security
+  Symposium (NDSS)}}. \bibinfo{address}{San Diego, CA, USA}.
+\newblock
+\urldef\tempurl%
+\url{https://www.ndss-symposium.org/wp-content/uploads/2022-103-paper.pdf}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Tulshibagwale et~al\mbox{.}(2025)]%
+        {ssf10}
+\bibfield{author}{\bibinfo{person}{A. Tulshibagwale}, \bibinfo{person}{D.
+  Cappalli}, \bibinfo{person}{M. Scurtescu}, \bibinfo{person}{A. Backman},
+  \bibinfo{person}{J. Bradley}, {and} \bibinfo{person}{S. Miel}.}
+  \bibinfo{year}{2025}\natexlab{}.
+\newblock \bibinfo{title}{{OpenID} Shared Signals Framework Specification 1.0}.
+\newblock \bibinfo{howpublished}{OpenID Foundation Final Specification}.
+\newblock
+\urldef\tempurl%
+\url{https://openid.net/specs/openid-sharedsignals-framework-1_0-final.html}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Watts(2026)]%
+        {id_watts}
+\bibfield{author}{\bibinfo{person}{D.~O. Watts}.}
+  \bibinfo{year}{2026}\natexlab{}.
+\newblock \bibinfo{title}{Revocation Closure and Authority Epochs for Agent
+  Delegation}.
+\newblock \bibinfo{howpublished}{IETF Internet-Draft
+  draft-watts-oauth-agent-revocation-closure-04 (Work in progress)}.
+\newblock
+\urldef\tempurl%
+\url{https://datatracker.ietf.org/doc/draft-watts-oauth-agent-revocation-closure/}
+\showURL{%
+\tempurl}
+
+
+\bibitem[{WHATWG}(2025)]%
+        {whatwg_sse}
+\bibfield{author}{\bibinfo{person}{{WHATWG}}.} \bibinfo{year}{2025}\natexlab{}.
+\newblock \bibinfo{title}{{HTML} Living Standard --- Section 9.2 Server-sent
+  events}.
+\newblock
+\urldef\tempurl%
+\url{https://html.spec.whatwg.org/multipage/server-sent-events.html}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Yang et~al\mbox{.}(2023)]%
+        {yang23}
+\bibfield{author}{\bibinfo{person}{F. Yang}, \bibinfo{person}{J. Xu},
+  \bibinfo{person}{C. Xiong}, \bibinfo{person}{Z. Li}, {and}
+  \bibinfo{person}{K. Zhang}.} \bibinfo{year}{2023}\natexlab{}.
+\newblock \showarticletitle{{PROGRAPHER}: An Anomaly Detection System based on
+  Provenance Graph Embedding}. In \bibinfo{booktitle}{\emph{Proc. USENIX
+  Security Symposium}}. \bibinfo{address}{Anaheim, CA, USA}.
+\newblock
+\urldef\tempurl%
+\url{https://www.usenix.org/conference/usenixsecurity23/presentation/yang-fan}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Yu and Vahdat(2002)]%
+        {yu02}
+\bibfield{author}{\bibinfo{person}{H. Yu} {and} \bibinfo{person}{A. Vahdat}.}
+  \bibinfo{year}{2002}\natexlab{}.
+\newblock \showarticletitle{Design and evaluation of a conit-based continuous
+  consistency model for replicated services}.
+\newblock \bibinfo{journal}{\emph{ACM Trans. Comput. Syst.}}
+  \bibinfo{volume}{20}, \bibinfo{number}{3} (\bibinfo{date}{Aug.}
+  \bibinfo{year}{2002}), \bibinfo{pages}{239--282}.
+\newblock
+
+
+\bibitem[Zhu and Wang(2026)]%
+        {zhu26}
+\bibfield{author}{\bibinfo{person}{G. Zhu} {and} \bibinfo{person}{C. Wang}.}
+  \bibinfo{year}{2026}\natexlab{}.
+\newblock \bibinfo{title}{Authorization Revocation for Long-Running {AI}
+  Agents: Root-Scoped Quiescence under Delegation and Asynchronous Execution}.
+\newblock \bibinfo{howpublished}{arXiv preprint arXiv:2609.21284}.
+\newblock
+\urldef\tempurl%
+\url{https://arxiv.org/abs/2609.21284}
+\showURL{%
+\tempurl}
+
+
+\end{thebibliography}
