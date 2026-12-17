@@ -53,10 +53,11 @@ services:
           memory: 128M
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.2
+    image: quay.io/keycloak/keycloak:26.8.3
     container_name: arch03-keycloak
     restart: unless-stopped
-    # Note: In Keycloak 26.2+, Standard Token Exchange (V2) is enabled by default;
+    # Keycloak 26.8.3 includes officially supported DPoP (introduced in 26.4);
+    # Standard Token Exchange (V2) is enabled by default;
     # the legacy --features=token-exchange-standard flag is omitted.
     command: ["start-dev", "--http-port=8080", "--health-enabled=true"]
     environment:

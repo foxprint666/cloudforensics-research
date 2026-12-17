@@ -110,7 +110,7 @@
       ],
       "attributes": {
         "standard.token.exchange.enabled": "true",
-        "dpop.bound.access.tokens": "false"
+        "dpop.bound.access.tokens": "true"
       },
       "defaultClientScopes": [
         "web-origins",
@@ -141,7 +141,7 @@
       ],
       "attributes": {
         "standard.token.exchange.enabled": "true",
-        "dpop.bound.access.tokens": "false"
+        "dpop.bound.access.tokens": "true"
       },
       "defaultClientScopes": [
         "web-origins",
@@ -172,7 +172,7 @@
       ],
       "attributes": {
         "standard.token.exchange.enabled": "true",
-        "dpop.bound.access.tokens": "false"
+        "dpop.bound.access.tokens": "true"
       },
       "defaultClientScopes": [
         "web-origins",
@@ -203,7 +203,7 @@
       ],
       "attributes": {
         "standard.token.exchange.enabled": "true",
-        "dpop.bound.access.tokens": "false"
+        "dpop.bound.access.tokens": "true"
       },
       "defaultClientScopes": [
         "web-origins",

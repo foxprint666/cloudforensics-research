@@ -41,6 +41,7 @@ class GatewaySettings:
     max_staleness_ms: int
     jwks_cache_ttl_sec: int
     broker_check_in_introspect: bool
+    revocation_cache_max_entries: int = 100_000
     broker_admin_key: str = ""
     broker_subscriber_key: str = ""
     sse_heartbeat_sec: float = 2.0
@@ -119,6 +120,7 @@ class GatewaySettings:
             jwks_cache_ttl_sec=int(os.getenv("JWKS_CACHE_TTL_SEC", "300")),
             broker_check_in_introspect=os.getenv("BROKER_CHECK_IN_INTROSPECT", "true").lower()
             in ("1", "true", "yes"),
+            revocation_cache_max_entries=int(os.getenv("REVOCATION_CACHE_MAX_ENTRIES", "100000")),
             broker_admin_key=os.getenv("BROKER_ADMIN_KEY", "").strip(),
             broker_subscriber_key=(
                 os.getenv("BROKER_SUBSCRIBER_KEY", "").strip()

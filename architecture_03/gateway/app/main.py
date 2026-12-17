@@ -111,7 +111,7 @@ def create_app(
     cfg = settings or GatewaySettings.from_env()
     _configure_logging(cfg.log_level)
 
-    cache = RevocationFilterCache()
+    cache = RevocationFilterCache(max_entries=cfg.revocation_cache_max_entries)
     if dpop_replay_cache is None:
         if cfg.redis_url:
             dpop_replay_cache = RedisDPoPReplayCache(
@@ -239,6 +239,7 @@ def create_app(
             "t2_received_ns": cache.t2_received_ns,
             "t3_updated_ns": cache.t3_updated_ns,
             "stale": stale,
+            "saturated": cache.saturated,
             "revoked_count": cache.revoked_count,
             "sse_connected": cache.sse_connected,
             "introspect_cache_ttl_ms": cfg.introspect_cache_ttl_ms,
